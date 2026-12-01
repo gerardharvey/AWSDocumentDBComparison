@@ -1,0 +1,31 @@
+{
+  "name": "atlas-vs-docdb-poc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Retail eCommerce PoC comparing MongoDB Atlas and Amazon DocumentDB",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "load": "node apps/loader/src/cli.js",
+    "test": "node --test \"packages/*/test/**/*.test.js\" \"apps/*/test/**/*.test.js\"",
+    "coverage": "c8 --check-coverage --lines 90 --include \"apps/api/src/**\" --include \"packages/*/src/**\" npm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@types/node": "^24.19.4",
+    "c8": "^10.0.0",
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.6.0"
+  }
+}

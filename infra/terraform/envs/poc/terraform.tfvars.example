@@ -1,0 +1,17 @@
+# Copy to terraform.tfvars (git-ignored) and fill in.
+
+atlas_project_id = "<24-character ID of an existing Atlas project>"
+owner            = "your.name"
+expires_on       = "2026-12-31"
+
+# Laptop access (development only). Your public IP as a /32; DocumentDB is reached through an SSM tunnel instead.
+# laptop_cidrs   = ["203.0.113.7/32"]
+# create_harness = false                  # skip the load-harness host if you only need the tunnel
+# api_instance_type = "t3.small"          # the api host only forwards traffic in laptop-only use
+
+# Optional overrides
+# aws_region           = "eu-west-1"
+# atlas_instance_size  = "M30"
+# atlas_disk_size_gb   = 40
+# docdb_instance_class = "db.r6g.large"   # try db.r5.large for another pairing
+# docdb_storage_type   = "standard"       # or iopt1

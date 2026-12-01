@@ -1,0 +1,31 @@
+node_modules/
+.DS_Store
+
+# Secrets and environment
+.env
+.env.*
+!.env.example
+certs/*.pem
+*.tfstate
+*.tfstate.*
+tfplan
+*.tfplan
+.terraform/
+*.auto.tfvars
+terraform.tfvars
+!terraform.tfvars.example
+
+# Source data (651 MB, too large for git; kept locally)
+data/product_data.csv
+
+# Generated data
+data/cache/
+data/benchmark/queries.json
+data/benchmark/product-ids.json
+
+# Reports may contain connection details
+reports/*
+!reports/.gitkeep
+
+coverage/
+dist/
