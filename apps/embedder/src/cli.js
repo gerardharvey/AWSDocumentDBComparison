@@ -13,6 +13,8 @@ import {
   buildReportMetadata,
   writeReport,
   timeAsync,
+  findSwallowedNpmFlags,
+  swallowedFlagsMessage,
 } from '@poc/shared';
 import { createVoyageClient } from '@poc/voyage-client';
 import { parseCliArgs, USAGE } from './args.js';
@@ -32,6 +34,18 @@ import {
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const PROGRESS_INTERVAL_MS = 2000;
+/** Flags that change what the app does; if npm swallowed one, refuse to run on the defaults. */
+const NPM_CHECKED_FLAGS = [
+  'target',
+  'source',
+  'refresh-stale',
+  'skip-generate',
+  'indexes-only',
+  'fix-vector-types',
+  'fix-limit',
+  'min-rating',
+  'min-reviews',
+];
 
 /**
  * Version of the mongodb driver in use, for the report.
@@ -95,6 +109,12 @@ function clock(seconds) {
  */
 export async function run(argv) {
   const ui = createUi();
+  // `npm run embed --target documentdb` (no "--") hands this app nothing and would default to both databases.
+  const swallowed = findSwallowedNpmFlags(argv, NPM_CHECKED_FLAGS);
+  if (swallowed.length > 0) {
+    ui.error(swallowedFlagsMessage(swallowed, 'embed'));
+    return 2;
+  }
   let args;
   try {
     args = parseCliArgs(argv);

@@ -19,6 +19,8 @@ npm run embed -- --target both
 | `--batch-size <n>`, `--concurrency <n>`                                    | Voyage inputs per request (`VOYAGE_BATCH_SIZE`) and requests in flight (`VOYAGE_CONCURRENCY`).                                                                                     |
 | `--write-batch-size <n>`, `--write-workers <n>`, `--write-concurrency <n>` | Products per `bulkWrite`, worker threads per target, `bulkWrite`s in flight per worker (`EMBED_WRITE_*`).                                                                          |
 
+**Always put `--` after the script name** (`npm run embed -- --target documentdb`). Without it npm keeps the flag for itself and the app receives nothing, so it would run on its defaults (both databases). The app detects this and refuses to run.
+
 Settings come from `.env` (see `.env.example`); flags override them.
 
 ## Prerequisites
@@ -63,34 +65,31 @@ RUN_LIVE_TESTS=1 TEST_MONGODB_URI=mongodb://127.0.0.1:27017 \
 
 The live test creates a database named `embedder_test_<random>` and drops it afterwards.
 
-
-
-
 db.products.createIndex(
-  { "embedding": "vector" },
-  { "name": "products_vector",
-    "vectorOptions": {
-      "type": "hnsw",
-      "dimensions": 1024,
-      "similarity": "cosine",
-      "m": 16,
-      "efConstruction": 64
-    }
-  }
+{ "embedding": "vector" },
+{ "name": "products_vector",
+"vectorOptions": {
+"type": "hnsw",
+"dimensions": 1024,
+"similarity": "cosine",
+"m": 16,
+"efConstruction": 64
+}
+}
 );
 
 db.runCommand(
-  { "createIndexes": "products", 
-  "indexes": [{
-      key: { "embedding": "vector" },
-      vectorOptions: {
-          type: "hnsw",
-          dimensions: 1024,
-          similarity: "cosine",
-          m: 16,
-          efConstruction: 64
-          },
-      name: "products_vector" 
-      }] 
-  }
+{ "createIndexes": "products",
+"indexes": [{
+key: { "embedding": "vector" },
+vectorOptions: {
+type: "hnsw",
+dimensions: 1024,
+similarity: "cosine",
+m: 16,
+efConstruction: 64
+},
+name: "products_vector"
+}]
+}
 );

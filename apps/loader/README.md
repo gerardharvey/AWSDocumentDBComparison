@@ -19,6 +19,8 @@ npm run load -- --target both --drop --yes
 | `--parallel-targets`                 | Load both targets at the same time. By default they run one after the other so they do not share client CPU or network. |
 | `--skip-prepare`                     | Reuse `data/cache` from an earlier run instead of converting the CSV again.                                             |
 
+**Always put `--` after the script name** (`npm run load -- --target documentdb`). Without it npm keeps the flag for itself and the app receives nothing, so it would run on its defaults (both databases). The app detects this and refuses to run.
+
 Connection details come from `.env` (see `.env.example`). Flags override the matching `.env` values.
 
 ## What it does

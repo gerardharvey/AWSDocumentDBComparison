@@ -11,3 +11,4 @@ export * from './embedding.js';
 export * from './concurrency.js';
 export * from './search-indexes.js';
 export * from './worker-handle.js';
+export * from './npm-args.js';

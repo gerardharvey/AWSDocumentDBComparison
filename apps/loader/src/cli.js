@@ -11,11 +11,16 @@ import {
   buildReportMetadata,
   reportTimestamp,
   writeReport,
+  findSwallowedNpmFlags,
+  swallowedFlagsMessage,
 } from '@poc/shared';
 import { parseCliArgs, USAGE } from './args.js';
 import { prepareProducts, loadPreparedProducts } from './prepare.js';
 import { loadTarget, describeTarget } from './load-target.js';
 import { buildLoaderReport, renderLoaderMarkdown } from './loader-report.js';
+
+/** Flags that change what the app does; if npm swallowed one, refuse to run on the defaults. */
+const NPM_CHECKED_FLAGS = ['target', 'drop', 'parallel-targets', 'skip-prepare'];
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -56,6 +61,12 @@ function driverVersion() {
  */
 export async function run(argv) {
   const ui = createUi();
+  // `npm run load --drop` (no "--") hands this app nothing: the drop would be skipped and both databases targeted.
+  const swallowed = findSwallowedNpmFlags(argv, NPM_CHECKED_FLAGS);
+  if (swallowed.length > 0) {
+    ui.error(swallowedFlagsMessage(swallowed, 'load'));
+    return 2;
+  }
   let args;
   try {
     args = parseCliArgs(argv);
