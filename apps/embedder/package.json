@@ -1,0 +1,13 @@
+{
+  "name": "@poc/embedder",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/cli.js",
+  "dependencies": {
+    "@poc/config": "*",
+    "@poc/shared": "*",
+    "@poc/voyage-client": "*",
+    "mongodb": "6.22.0"
+  }
+}

@@ -52,3 +52,25 @@ Missing ASIN, title or category would also be rejected, but none occur in the cu
 ## Embedding subset
 
 Embeddings are generated only for products with `rating >= EMBED_MIN_RATING` (default 3) and `attributes.reviews >= EMBED_MIN_REVIEWS` (default 50): 538,370 products with the defaults. Products without a rating are never eligible.
+
+### Text that is embedded
+
+`buildEmbeddingText` in `packages/shared/src/embedding.js` builds the input, one line per part:
+
+```
+Name: <name>
+Brand: <brand>                     (left out when empty; the CSV has no brand)
+Category: <category> > <subCategory>   (sub-category left out when empty)
+Description: <description>         (left out when it only repeats the name, which is always true for this CSV)
+Attributes: <key>: <value>; ...    (sorted by key; productUrl is left out)
+```
+
+For a typical product this gives, for example:
+
+```
+Name: Echo Dot (5th generation, 2022 release) | Smart speaker with Alexa | Charcoal
+Category: Smart Speakers
+Attributes: boughtInLastMonth: 600; isBestSeller: false; reviews: 15308
+```
+
+The URL and the duplicate description are dropped because they add tokens without adding meaning. `embeddingHash` is the SHA-256 of the model, the dimension and this text, so changing any of them makes the cached vector stale and the product is embedded again.

@@ -8,6 +8,8 @@ Console app that loads `data/product_data.csv` into MongoDB Atlas and Amazon Doc
 npm run load -- --target both --drop --yes
 ```
 
+
+
 | Option                               | Meaning                                                                                                                 |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | `--target both\|mongodb\|documentdb` | Which database(s) to load. Default `both`.                                                                              |

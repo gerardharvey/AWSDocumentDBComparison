@@ -7,3 +7,7 @@ export * from './ui.js';
 export * from './mongo-options.js';
 export * from './indexes.js';
 export * from './report.js';
+export * from './embedding.js';
+export * from './concurrency.js';
+export * from './search-indexes.js';
+export * from './worker-handle.js';

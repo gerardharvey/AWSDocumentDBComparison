@@ -16,6 +16,7 @@
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "load": "node apps/loader/src/cli.js",
+    "embed": "node apps/embedder/src/cli.js",
     "test": "node --test \"packages/*/test/**/*.test.js\" \"apps/*/test/**/*.test.js\"",
     "coverage": "c8 --check-coverage --lines 90 --include \"apps/api/src/**\" --include \"packages/*/src/**\" npm test"
   },

@@ -40,6 +40,10 @@ export const envSchema = z.object({
 
   EMBED_MIN_RATING: z.coerce.number().min(0).max(5).default(3),
   EMBED_MIN_REVIEWS: int(50).pipe(z.number().min(0)),
+  EMBED_WRITE_BATCH_SIZE: int(500).pipe(z.number().min(1)),
+  EMBED_WRITE_WORKERS: int(4).pipe(z.number().min(1)),
+  EMBED_WRITE_CONCURRENCY: int(2).pipe(z.number().min(1)),
+  EMBED_INDEX_TIMEOUT_MINUTES: int(120).pipe(z.number().min(1)),
 
   SEARCH_DEFAULT_LIMIT: int(10).pipe(z.number().min(1)),
   VECTOR_CANDIDATES: int(150).pipe(z.number().min(1)),

@@ -1,0 +1,227 @@
+# Benchmark queries: one shopper query per line. Blank lines and lines starting with # are ignored.
+# Drafted from the 296 category names in the product data, mixing short keywords (good for full-text search)
+# and natural-language requests (good for vector search). Edit freely; re-run `npm run embed -- --target both --skip-generate`
+# to regenerate data/benchmark/queries.json.
+wireless noise cancelling headphones
+bluetooth earbuds for running
+over ear studio headphones
+cheap usb c cable
+usb hub with multiple ports
+4k monitor for photo editing
+curved gaming monitor
+ultrawide monitor 34 inch
+mechanical keyboard with blue switches
+wireless ergonomic mouse
+laptop for university students
+lightweight laptop under 1000 pounds
+gaming laptop with rtx graphics
+tablet for drawing
+kids tablet with protective case
+ebook reader with backlight
+smartwatch with heart rate monitor
+fitness tracker for swimming
+action camera waterproof
+mirrorless camera for beginners
+camera tripod for travel
+50mm prime lens
+digital photo frame wifi
+home security camera outdoor
+video doorbell with chime
+smart speaker with voice assistant
+smart plug works with alexa
+smart led light bulbs colour changing
+string lights for garden
+solar powered outdoor lights
+rope lights for patio
+bathroom ceiling light
+bedside lamp touch dimmer
+bluetooth turntable record player
+portable bluetooth speaker waterproof
+hi-fi speakers for living room
+soundbar for tv
+home cinema projector
+portable mini projector
+streaming stick for tv
+tv wall mount bracket
+karaoke machine with microphones
+usb condenser microphone for podcasting
+dj controller for beginners
+electric guitar starter kit
+acoustic guitar strings
+bass guitar amplifier
+digital piano 88 keys
+ukulele for kids
+drum kit electronic
+synthesiser keyboard
+violin for beginners
+flute with case
+guitar pedal distortion
+printer for home office
+wireless colour laser printer
+photo printer for 6x4 prints
+ink cartridges multipack
+a4 copier paper 5 reams
+scanner for documents
+graphics card for gaming pc
+ddr5 memory 32gb
+internal ssd 1tb nvme
+external hard drive 2tb
+usb flash drive 128gb
+sd card for camera
+cpu cooler quiet
+motherboard am5
+computer case with glass panel
+power supply 750w modular
+wifi 6 mesh router
+network switch gigabit 8 port
+ups battery backup for pc
+3d printer filament pla
+nespresso compatible coffee machine
+espresso machine with milk frother
+filter coffee maker with timer
+loose leaf tea gift set
+air fryer large capacity
+slow cooker 6 litre
+stand mixer for baking
+non stick frying pan set
+cast iron casserole dish
+kitchen knife set with block
+chopping boards bamboo
+cake tin set
+food storage containers with lids
+water filter jug
+robot vacuum cleaner
+cordless stick vacuum
+steam iron with auto shut off
+heated airer for laundry
+dehumidifier for damp room
+portable air conditioner
+oil filled radiator
+patio heater for garden
+fire pit with grill
+gas barbecue 4 burner
+charcoal bbq for camping
+garden furniture set rattan
+parasol with base
+garden hose with spray gun
+electric lawn mower
+hedge trimmer cordless
+compost bin
+raised garden bed
+bird feeder for garden
+flower seeds for bees
+indoor plant pots
+artificial plants for living room
+cordless drill with two batteries
+socket set in case
+spirit level
+paint brushes for walls
+interior wall paint white
+laminate flooring
+door mat for entrance
+extension lead with usb ports
+sofa for small living room
+tv unit with storage
+solid wood dining table
+bedside table with drawers
+double bed frame with storage
+memory foam mattress topper
+duvet 10.5 tog
+cotton bedding set king size
+blackout curtains for bedroom
+fluffy rug for living room
+wall mirror large
+scented candle gift
+reed diffuser for bathroom
+vase for flowers
+wall clock silent
+photo frame collage
+cushion covers 45x45
+office chair with lumbar support
+standing desk adjustable
+bookcase for kids room
+storage boxes for under bed
+suitcase hard shell cabin size
+travel backpack carry on
+lego set for 8 year old
+jigsaw puzzle 1000 pieces
+wooden toy train set
+remote control car for kids
+soft toy teddy bear
+dolls house with furniture
+barbie accessories
+kids dressing up costume
+toddler ride on toy
+advent calendar for kids
+board game for family night
+art and craft kit for children
+crayons and colouring books
+baby monitor with camera
+newborn clothes gift set
+baby bath seat
+toddler shoes first walkers
+girls summer dress
+boys football boots
+mens running shoes
+womens waterproof walking boots
+mens winter jacket
+womens yoga leggings
+cycling shoes for road bike
+hiking boots for wide feet
+tennis racket for beginners
+table tennis table indoor
+badminton set for garden
+golf shoes waterproof
+cricket bat for adults
+boxing gloves 12oz
+climbing shoes for bouldering
+football shin pads
+yoga mat non slip
+dumbbells adjustable set
+protein powder chocolate
+trampoline with safety net
+snowboard for beginners
+ski goggles for glasses wearers
+ski helmet with visor
+thermal gloves for skiing
+camping tent for four people
+sleeping bag for cold weather
+inflatable mattress for camping
+binoculars for bird watching
+telescope for beginners
+motorbike helmet full face
+motorbike gloves waterproof
+motorbike battery charger
+car phone holder
+dash cam with night vision
+dog bed for large dogs
+cat scratching post
+automatic cat litter tray
+puppy training treats
+fish tank filter
+face moisturiser for dry skin
+vitamin c serum
+sunscreen spf 50 for face
+mascara waterproof
+long lasting red lipstick
+nail polish gel kit
+perfume for women floral
+mens aftershave gift set
+shampoo for curly hair
+hair dryer ionic
+electric toothbrush
+body lotion with shea butter
+bath bombs gift set
+handmade soap natural
+gifts for him under 30 pounds
+birthday gift for mum
+handmade jewellery silver necklace
+personalised gift for couples
+luxury chocolate hamper
+craft beer gift box
+organic gluten free snacks
+something to help me sleep better
+a present for a keen gardener
+quiet keyboard for working in an open plan office
+easy to clean toys for a toddler
+warm gloves for cold commute
