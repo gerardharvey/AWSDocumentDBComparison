@@ -75,11 +75,54 @@ export function indexVariants() {
 }
 
 /**
- * Try every variant on a scratch collection holding the given documents.
+ * Query forms to try against an index: the classic `$search.vectorSearch` the data layer uses on DocumentDB 5.0 and 8.0,
+ * and the `$vectorSearch` stage that exists from 8.0 (HNSW only).
+ * @param {string} indexName
+ * @param {{ type: string, similarity: string }} options
+ * @param {number[]} vector
+ * @returns {{ label: string, pipeline: object[] }[]}
+ */
+export function queryForms(indexName, { type, similarity }, vector) {
+  const classic = {
+    vector,
+    path: 'embedding',
+    similarity,
+    k: 1,
+    ...(type === 'hnsw' ? { efSearch: 150 } : { probes: 1 }),
+  };
+  return [
+    {
+      label: 'classic',
+      pipeline: [{ $search: { vectorSearch: classic } }, { $project: { _id: 1 } }],
+    },
+    ...(type === 'hnsw'
+      ? [
+          {
+            label: '$vectorSearch',
+            pipeline: [
+              {
+                $vectorSearch: {
+                  index: indexName,
+                  path: 'embedding',
+                  queryVector: vector,
+                  numCandidates: 150,
+                  limit: 1,
+                },
+              },
+              { $project: { _id: 1 } },
+            ],
+          },
+        ]
+      : []),
+  ];
+}
+
+/**
+ * Try every variant on a scratch collection holding the given documents: build the index, then query it.
  * @param {import('mongodb').Db} db
  * @param {string} scratch Name of a scratch collection this function creates and drops.
- * @param {object[]} docs
- * @returns {Promise<string[]>} One result per variant, in order.
+ * @param {{ _id: unknown, embedding: unknown[] }[]} docs
+ * @returns {Promise<{ build: string, classic: string, vectorSearch: string }[]>} One entry per variant, in order.
  */
 async function tryVariants(db, scratch, docs) {
   await db
@@ -87,19 +130,38 @@ async function tryVariants(db, scratch, docs) {
     .drop()
     .catch(() => {});
   await db.collection(scratch).insertMany(/** @type {any[]} */ (docs));
+  const queryVector = asBsonDoubles(/** @type {number[]} */ (docs[0].embedding));
   const results = [];
   try {
     for (const [i, v] of indexVariants().entries()) {
       const name = `probe_${i}`;
-      const outcome = await attempt(() =>
+      const build = await attempt(() =>
         db.command({
           createIndexes: scratch,
           indexes: [{ name, key: { embedding: 'vector' }, vectorOptions: v.vectorOptions }],
         }),
       );
-      results.push(outcome.startsWith('ERROR') ? outcome : 'ok');
-      if (!outcome.startsWith('ERROR'))
+      const result = {
+        build: build.startsWith('ERROR') ? build : 'ok',
+        classic: 'n/a',
+        vectorSearch: 'n/a',
+      };
+      if (!build.startsWith('ERROR')) {
+        for (const form of queryForms(
+          name,
+          /** @type {any} */ (v.vectorOptions),
+          /** @type {any} */ (queryVector),
+        )) {
+          const outcome = await attempt(
+            async () => (await db.collection(scratch).aggregate(form.pipeline).toArray()).length,
+          );
+          const text = outcome.startsWith('ERROR') ? outcome : `ok (${outcome} hit)`;
+          if (form.label === 'classic') result.classic = text;
+          else result.vectorSearch = text;
+        }
         await attempt(() => db.command({ dropIndexes: scratch, index: name }));
+      }
+      results.push(result);
     }
   } finally {
     await db
@@ -161,23 +223,75 @@ export async function run(argv) {
         .toArray()
     ).map((d) => ({ _id: d._id, embedding: asBsonDoubles(/** @type {number[]} */ (d.embedding)) }));
     const onSynthetic = await tryVariants(db, scratch, synthetic);
-    const onReal =
-      real.length > 0
-        ? await tryVariants(db, scratch, real)
-        : indexVariants().map(() => 'no real vectors found');
+    const none = indexVariants().map(() => ({
+      build: 'no real vectors',
+      classic: '-',
+      vectorSearch: '-',
+    }));
+    const onReal = real.length > 0 ? await tryVariants(db, scratch, real) : none;
+    ui.info('Index build');
     ui.table(
       ['Command variant', `${PROBE_DOCS} synthetic doubles`, `${real.length} real vectors`],
-      indexVariants().map((v, i) => [v.label, onSynthetic[i], onReal[i]]),
+      indexVariants().map((v, i) => [v.label, onSynthetic[i].build, onReal[i].build]),
     );
+    ui.info(
+      '\nQuery against the index just built (the step the embedder runs right after the build)',
+    );
+    ui.table(
+      [
+        'Command variant',
+        'classic $search.vectorSearch (synthetic)',
+        'classic (real)',
+        '$vectorSearch (real)',
+      ],
+      indexVariants().map((v, i) => [
+        v.label,
+        onSynthetic[i].classic,
+        onReal[i].classic,
+        onReal[i].vectorSearch,
+      ]),
+    );
+
+    ui.info('\n3. The real index on products');
+    const specs = await attempt(async () =>
+      JSON.stringify(
+        (await products.listIndexes().toArray()).map((i) => ({
+          name: i.name,
+          vectorOptions: i.vectorOptions,
+        })),
+      ),
+    );
+    ui.info(`indexes: ${specs}`);
+    const sample = await products.findOne(
+      { embedding: { $type: 'array' } },
+      { projection: { embedding: 1 } },
+    );
+    if (sample) {
+      const vector = asBsonDoubles(/** @type {number[]} */ (sample.embedding));
+      const forms = queryForms(
+        'products_vector',
+        { type: 'hnsw', similarity: 'cosine' },
+        /** @type {any} */ (vector),
+      );
+      for (const form of forms) {
+        const outcome = await attempt(
+          async () => (await products.aggregate(form.pipeline).toArray()).length,
+        );
+        ui.info(
+          `query on products (${form.label}): ${outcome.startsWith('ERROR') ? outcome : `ok (${outcome} hit)`}`,
+        );
+      }
+    }
+
     ui.info('\nRead it like this:');
     ui.info(
-      '- Every row fails on synthetic data too: the command or the server rejects the syntax, not your data.',
+      '- Build fails everywhere: the command or the server rejects the syntax, not your data.',
     );
     ui.info(
-      '- Synthetic works but real fails: some stored values are wrong; use the counts in table 1 to find which.',
+      '- Build works but a query fails ("Invalid type for vector"?): the failing step is the query, not the build.',
     );
     ui.info(
-      '- Both work: the problem appears only at full size; paste this output and the full error.',
+      '- Section 3 shows whether products_vector already exists and whether a query on the real collection works.',
     );
     return 0;
   } catch (err) {
