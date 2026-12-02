@@ -9,6 +9,9 @@ export const USAGE = `Usage: npm run embed -- [options]
                                        A database source only includes products that are stale or have no embedding.
   --refresh-stale                      Re-embed products flagged embeddingStale; same as --source <first target>
   --skip-generate                      Do not call Voyage AI; write what the cache already holds
+  --fix-vector-types                   Repair stored vectors that have Int32 elements, using a server-side $merge
+                                       aggregation (needs DocumentDB 8.0), then stop
+  --fix-limit <n>                      With --fix-vector-types: repair at most n products, as a trial run
   --indexes-only                       Only build and wait for the text and vector indexes, then verify
   --min-rating <n>                     Embed products rated at least n (EMBED_MIN_RATING)
   --min-reviews <n>                    Embed products with at least n reviews (EMBED_MIN_REVIEWS)
@@ -26,6 +29,8 @@ export const USAGE = `Usage: npm run embed -- [options]
  * @property {'cache' | 'mongodb' | 'documentdb'} source
  * @property {boolean} skipGenerate
  * @property {boolean} indexesOnly
+ * @property {boolean} fixVectorTypes
+ * @property {number | undefined} fixLimit
  * @property {Record<string, number>} overrides Config overrides keyed by environment name.
  * @property {boolean} help
  */
@@ -71,6 +76,8 @@ export function parseCliArgs(argv) {
       'refresh-stale': { type: 'boolean', default: false },
       'skip-generate': { type: 'boolean', default: false },
       'indexes-only': { type: 'boolean', default: false },
+      'fix-vector-types': { type: 'boolean', default: false },
+      'fix-limit': { type: 'string' },
       'min-rating': { type: 'string' },
       'min-reviews': { type: 'string' },
       'batch-size': { type: 'string' },
@@ -96,6 +103,15 @@ export function parseCliArgs(argv) {
   // --refresh-stale only fills in the default; an explicit database source wins.
   if (values['refresh-stale'] && source === 'cache') {
     source = target === 'both' ? 'mongodb' : target;
+  }
+  if (
+    values['fix-vector-types'] &&
+    (values['skip-generate'] || values['indexes-only'] || values['refresh-stale'] || values.source)
+  ) {
+    throw new Error('--fix-vector-types runs on its own; do not combine it with other stage flags');
+  }
+  if (values['fix-limit'] !== undefined && !values['fix-vector-types']) {
+    throw new Error('--fix-limit only applies with --fix-vector-types');
   }
   if (values['skip-generate'] && values['indexes-only']) {
     throw new Error(
@@ -145,6 +161,11 @@ export function parseCliArgs(argv) {
     source,
     skipGenerate: Boolean(values['skip-generate']),
     indexesOnly: Boolean(values['indexes-only']),
+    fixVectorTypes: Boolean(values['fix-vector-types']),
+    fixLimit:
+      values['fix-limit'] === undefined
+        ? undefined
+        : numberFlag('fix-limit', values['fix-limit'], pos),
     overrides,
     help: Boolean(values.help),
   };

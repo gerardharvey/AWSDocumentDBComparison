@@ -62,3 +62,35 @@ RUN_LIVE_TESTS=1 TEST_MONGODB_URI=mongodb://127.0.0.1:27017 \
 ```
 
 The live test creates a database named `embedder_test_<random>` and drops it afterwards.
+
+
+
+
+db.products.createIndex(
+  { "embedding": "vector" },
+  { "name": "products_vector",
+    "vectorOptions": {
+      "type": "hnsw",
+      "dimensions": 1024,
+      "similarity": "cosine",
+      "m": 16,
+      "efConstruction": 64
+    }
+  }
+);
+
+db.runCommand(
+  { "createIndexes": "products", 
+  "indexes": [{
+      key: { "embedding": "vector" },
+      vectorOptions: {
+          type: "hnsw",
+          dimensions: 1024,
+          similarity: "cosine",
+          m: 16,
+          efConstruction: 64
+          },
+      name: "products_vector" 
+      }] 
+  }
+);

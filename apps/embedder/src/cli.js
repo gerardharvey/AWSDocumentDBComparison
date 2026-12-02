@@ -23,6 +23,7 @@ import { runWrite } from './write.js';
 import { ensureSearchIndexes } from './indexes.js';
 import { buildBenchmarkQueries, loadExistingQueries, exportProductIds } from './queries.js';
 import { verifyTargets } from './verify.js';
+import { fixVectorTypesOnTarget } from './fix-types.js';
 import {
   buildEmbedderReport,
   renderEmbedderMarkdown,
@@ -135,6 +136,21 @@ export async function run(argv) {
     ui.info(
       `Embedding subset: rating >= ${rule.minRating} and reviews >= ${rule.minReviews}; model ${rule.model}, ${rule.dimension} dimensions`,
     );
+
+    if (args.fixVectorTypes) {
+      let ok = true;
+      for (const settings of settingsList) {
+        ui.info(`Repairing vector element types on ${settings.name}...`);
+        ui.progress(`  [${settings.name}] running the $merge aggregation on the server...`);
+        const r = await fixVectorTypesOnTarget(settings, { limit: args.fixLimit });
+        ui.endProgress();
+        ui.info(
+          `  ${settings.name}: ${num(r.before)} with an Int32 element, ${num(r.fixed)} repaired, ${num(r.after)} remaining (${(r.ms / 1000).toFixed(1)} s, ${r.passes} pass(es))`,
+        );
+        if (r.after > 0 && !args.fixLimit) ok = false;
+      }
+      return ok ? 0 : 1;
+    }
 
     ui.info('Checking connections...');
     /** @type {Record<string, string>} */

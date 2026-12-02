@@ -31,6 +31,7 @@ Gaps and differences that affect the comparison. Each entry says what was checke
 - Terraform now targets engine `8.0.3` (the latest 8.0 in `eu-west-1`, parameter group family `docdb8.0`). AWS lists 5.0.0 as upgradable in place to every 8.0.x, and `db.r6g.large` is orderable on 8.0. The plan shows the cluster updated in place and only the parameter group replaced.
 - Results measured on 5.0 are not comparable with results measured on 8.0 (text index version, vector engine and storage may differ). Record the server version printed in each report and do not mix them.
 - Not verified on a live 8.0 cluster: that the existing text and HNSW vector indexes survive the upgrade (check `getIndexes()`; if `products_vector` is missing or unusable, drop it and re-run `npm run embed -- --target documentdb --indexes-only`), that parallel HNSW builds are still unsupported (the 5.0 limitation was documented; 8.0 was not checked), and the `textIndexVersion` a new text index receives.
+- DocumentDB has no pipeline-style updates, and `$merge` and the `$set` aggregation stage are supported on 8.0 only (listed "No" for 5.0). The vector type repair (`--fix-vector-types`) therefore uses `$match`, `$map`/`$toDouble` and `$merge` and needs 8.0. Whether DocumentDB accepts `whenMatched: "merge"` with `whenNotMatched: "discard"` on a merge into the same collection is not stated on the page read and is unverified.
 - Run `RUN_LIVE_TESTS=1 npm run test:contract -- --target documentdb` after the upgrade.
 
 ## Embedding generation

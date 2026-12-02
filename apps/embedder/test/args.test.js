@@ -10,6 +10,8 @@ test('defaults', () => {
     source: 'cache',
     skipGenerate: false,
     indexesOnly: false,
+    fixVectorTypes: false,
+    fixLimit: undefined,
     overrides: {},
     help: false,
   });
@@ -60,4 +62,20 @@ test('rejects bad values and conflicting flags', () => {
   assert.throws(() => parseCliArgs(['--write-workers', '0']), /--write-workers/);
   assert.throws(() => parseCliArgs(['--skip-generate', '--indexes-only']), /cannot be combined/);
   assert.throws(() => parseCliArgs(['--nope']));
+});
+
+test('--fix-vector-types runs on its own', () => {
+  assert.equal(parseCliArgs(['--fix-vector-types', '--target', 'documentdb']).fixVectorTypes, true);
+  assert.equal(parseCliArgs([]).fixVectorTypes, false);
+  assert.throws(() => parseCliArgs(['--fix-vector-types', '--indexes-only']), /runs on its own/);
+  assert.throws(
+    () => parseCliArgs(['--fix-vector-types', '--source', 'mongodb']),
+    /runs on its own/,
+  );
+});
+
+test('--fix-limit needs --fix-vector-types and a positive integer', () => {
+  assert.equal(parseCliArgs(['--fix-vector-types', '--fix-limit', '5']).fixLimit, 5);
+  assert.throws(() => parseCliArgs(['--fix-limit', '5']), /only applies with/);
+  assert.throws(() => parseCliArgs(['--fix-vector-types', '--fix-limit', '0']), /--fix-limit/);
 });
