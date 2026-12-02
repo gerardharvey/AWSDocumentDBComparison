@@ -31,7 +31,7 @@ export function nearestIdsPipeline(target, vector, { limit, candidates }) {
     {
       $search: {
         vectorSearch: {
-          vector: vector,
+          vector: asBsonDoubles(vector),
           path: 'embedding',
           similarity: 'cosine',
           k: limit,
