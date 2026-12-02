@@ -2,6 +2,7 @@
 // Decides which products get embeddings and builds the text that is embedded. Both are deterministic,
 // so the same product always yields the same text and hash, and the embedding cache stays valid between runs.
 import { createHash } from 'node:crypto';
+import { Double } from 'mongodb';
 
 /**
  * Attribute keys left out of the embedded text. URLs add tokens without adding meaning.
@@ -70,4 +71,16 @@ export function buildEmbeddingText(product) {
  */
 export function computeEmbeddingHash(model, dimension, text) {
   return createHash('sha256').update(`${model}\n${dimension}\n${text}`).digest('hex');
+}
+
+/**
+ * Make a vector safe to store: every whole-number element becomes a BSON double.
+ * The MongoDB driver writes integer-valued JavaScript numbers (0, 1, -1) as Int32, which leaves a mixed
+ * int/double array that DocumentDB's vector index rejects ("Invalid type for vector"). Use this for every vector
+ * written to, or sent as a query to, the database.
+ * @param {number[]} vector
+ * @returns {(number | import('mongodb').Double)[]} A copy; non-integer elements are unchanged.
+ */
+export function asBsonDoubles(vector) {
+  return vector.map((v) => (Number.isInteger(v) ? new Double(v) : v));
 }

@@ -35,3 +35,11 @@ Gaps and differences that affect the comparison. Each entry says what was checke
 ## Tooling
 
 - Atlas Search and Vector Search index commands need a deployment with `mongot` (Atlas or an Atlas CLI local deployment). The embedder's index stage therefore cannot be exercised against a plain `mongod`; its polling logic is unit-tested with a fake collection and the real behaviour is checked only on a live Atlas cluster.
+
+## Data layer: transactions and ids
+
+- **Checkout** is one multi-document transaction on both databases (`session.withTransaction`): read the cart and products, take stock with `updateOne({ _id, stock: { $gte: qty } }, { $inc })`, insert the order, clear the cart. A shortage throws inside the transaction, so nothing is kept. DocumentDB limits how long a transaction can run, so the transaction does no work beyond those steps. The contract suite includes a test that six concurrent checkouts of a product with stock 3 produce exactly three orders; it passes on a local replica set, and the same test on both clusters is what shows the behaviour there.
+- **Retryable writes** are off on DocumentDB (`retryWrites=false`, set in `getTargetSettings`), so the driver does not retry a failed write on its own. `withTransaction` still retries transient transaction errors on both.
+- **Ids** cross the data-layer interface as strings: user and order ids are 24-character hex strings (ObjectIds in the database), product ids are the CSV ASIN. `users.create` accepts a supplied `_id`, so the seed script can give the same user the same id on both databases.
+- **Search projections** list fields explicitly (no "everything except `embedding`"), because DocumentDB documents `$meta` in a projection only for inclusion projections.
+- **Update counts**: `updateMany` reports `modified` from the server. Because every update also sets `updatedAt`, a changed document is always counted as modified.

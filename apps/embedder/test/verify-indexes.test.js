@@ -20,20 +20,20 @@ test('overlapCount ignores order', () => {
 
 test('vector pipelines use each database own syntax with the same candidate setting', () => {
   const atlas = /** @type {any} */ (
-    nearestIdsPipeline('mongodb', [1, 2], { limit: 10, candidates: 150 })
+    nearestIdsPipeline('mongodb', [0.5, 1.5], { limit: 10, candidates: 150 })
   );
   assert.deepEqual(atlas[0].$vectorSearch, {
     index: 'products_vector',
     path: 'embedding',
-    queryVector: [1, 2],
+    queryVector: [0.5, 1.5],
     numCandidates: 150,
     limit: 10,
   });
   const docdb = /** @type {any} */ (
-    nearestIdsPipeline('documentdb', [1, 2], { limit: 10, candidates: 150 })
+    nearestIdsPipeline('documentdb', [0.5, 1.5], { limit: 10, candidates: 150 })
   );
   assert.deepEqual(docdb[0].$search.vectorSearch, {
-    vector: [1, 2],
+    vector: [0.5, 1.5],
     path: 'embedding',
     similarity: 'cosine',
     k: 10,

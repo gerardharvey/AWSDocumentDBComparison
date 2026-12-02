@@ -1,7 +1,7 @@
 // @ts-check
 // Builds the vector search pipeline for each database. The data layers will own this later; the embedder needs it
 // now to probe that a new vector index answers queries and to compare results across the two databases.
-import { VECTOR_INDEX_NAME } from '@poc/shared';
+import { VECTOR_INDEX_NAME, asBsonDoubles } from '@poc/shared';
 
 /**
  * Pipeline returning the ids of the nearest products, best first.
@@ -19,7 +19,7 @@ export function nearestIdsPipeline(target, vector, { limit, candidates }) {
         $vectorSearch: {
           index: VECTOR_INDEX_NAME,
           path: 'embedding',
-          queryVector: vector,
+          queryVector: asBsonDoubles(vector),
           numCandidates: Math.max(candidates, limit),
           limit,
         },
@@ -31,7 +31,7 @@ export function nearestIdsPipeline(target, vector, { limit, candidates }) {
     {
       $search: {
         vectorSearch: {
-          vector,
+          vector: asBsonDoubles(vector),
           path: 'embedding',
           similarity: 'cosine',
           k: limit,

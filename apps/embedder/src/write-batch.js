@@ -1,6 +1,7 @@
 // @ts-check
 // Writes one batch of embeddings with bulkWrite updateOne operations and retries transient failures.
 // updateOne with $set is idempotent, so any retry is safe.
+import { asBsonDoubles } from '@poc/shared';
 
 const TRANSIENT_CODES = new Set([91, 189, 262, 9001, 10107, 11600, 11602, 13435, 13436]);
 const TRANSIENT_NAMES = new Set([
@@ -39,7 +40,7 @@ export function buildEmbeddingUpdate(entry, { model, dimension }) {
       filter: { _id: entry.id },
       update: {
         $set: {
-          embedding: entry.embedding,
+          embedding: asBsonDoubles(entry.embedding),
           embeddingModel: model,
           embeddingDim: dimension,
           embeddingHash: entry.hash,

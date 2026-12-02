@@ -2,6 +2,7 @@
 // Tests for the embedding subset rule, the embedded text, the hash and the concurrency pool.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { BSON } from 'mongodb';
 import {
   isEmbeddable,
   buildEmbeddingText,
@@ -10,6 +11,7 @@ import {
   documentDbVectorIndexCommand,
   atlasVectorIndexDefinition,
   documentDbTextIndex,
+  asBsonDoubles,
 } from '../src/index.js';
 
 const rule = { minRating: 3, minReviews: 50 };
@@ -133,4 +135,23 @@ test('DocumentDB text index weights at most three fields, leaving description at
   assert.deepEqual(Object.keys(key), ['name', 'description', 'brand', 'category']);
   assert.deepEqual(options.weights, { name: 10, brand: 5, category: 3 });
   assert.ok(Object.keys(options.weights).length <= 3);
+});
+
+test('asBsonDoubles stores whole-number elements as doubles, so the array is not mixed int/double', () => {
+  const vector = [0.25, 0, -1, 1, 0.5];
+  // Without the helper the driver writes 0, -1 and 1 as Int32: DocumentDB rejects that as "Invalid type for vector".
+  const plain = BSON.deserialize(BSON.serialize({ v: vector }), { promoteValues: false });
+  assert.deepEqual(
+    /** @type {any[]} */ (plain.v).map((x) => x._bsontype),
+    ['Double', 'Int32', 'Int32', 'Int32', 'Double'],
+  );
+  const fixed = BSON.deserialize(BSON.serialize({ v: asBsonDoubles(vector) }), {
+    promoteValues: false,
+  });
+  assert.ok(/** @type {any[]} */ (fixed.v).every((x) => x._bsontype === 'Double'));
+  assert.deepEqual(
+    BSON.deserialize(BSON.serialize({ v: asBsonDoubles(vector) })).v,
+    vector,
+    'values are unchanged',
+  );
 });

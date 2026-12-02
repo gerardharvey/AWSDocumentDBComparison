@@ -11,9 +11,10 @@
     "resolveJsonModule": true
   },
   "include": [
+    "apps/*/src/**/*.d.ts",
+    "apps/*/src/**/*.js",
     "packages/*/src/**/*.js",
     "packages/*/test/**/*.js",
-    "apps/*/src/**/*.js",
     "scripts/**/*.js"
   ],
   "exclude": ["node_modules", "apps/web"]

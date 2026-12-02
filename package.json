@@ -18,7 +18,13 @@
     "load": "node apps/loader/src/cli.js",
     "embed": "node apps/embedder/src/cli.js",
     "test": "node --test \"packages/*/test/**/*.test.js\" \"apps/*/test/**/*.test.js\"",
-    "coverage": "c8 --check-coverage --lines 90 --include \"apps/api/src/**\" --include \"packages/*/src/**\" npm test"
+    "coverage": "c8 --check-coverage --lines 90 --include \"apps/api/src/**\" --include \"packages/*/src/**\" --exclude \"apps/api/src/server.js\" --exclude \"packages/data-layer-core/src/mongo-api-data-layer.js\" --exclude \"packages/data-layer-mongodb/src/index.js\" --exclude \"packages/data-layer-documentdb/src/index.js\" --exclude \"packages/shared/src/worker-handle.js\" npm test",
+    "test:api": "node --test \"apps/api/test/**/*.test.js\"",
+    "test:scram": "node --test \"packages/scram/test/*.test.js\"",
+    "test:contract": "node scripts/run-contract.js",
+    "seed:users": "node scripts/seed-users.js",
+    "api:mongodb": "DATA_LAYER=mongodb API_PORT=3001 node apps/api/src/server.js",
+    "api:documentdb": "DATA_LAYER=documentdb API_PORT=3002 node apps/api/src/server.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

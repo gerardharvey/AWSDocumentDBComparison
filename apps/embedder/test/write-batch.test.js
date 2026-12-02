@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { writeEmbeddingBatch, buildEmbeddingUpdate } from '../src/write-batch.js';
 
 const entries = [
-  { id: 'A', hash: 'h1', embedding: [1, 2] },
+  { id: 'A', hash: 'h1', embedding: [0.5, 1.5] },
   { id: 'B', hash: 'h2', embedding: [3, 4] },
 ];
 const opts = {
@@ -37,7 +37,7 @@ test('buildEmbeddingUpdate sets the vector, model, dimension, hash and clears th
       filter: { _id: 'A' },
       update: {
         $set: {
-          embedding: [1, 2],
+          embedding: [0.5, 1.5],
           embeddingModel: 'voyage-4',
           embeddingDim: 2,
           embeddingHash: 'h1',
