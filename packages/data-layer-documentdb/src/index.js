@@ -12,7 +12,7 @@ import { buildTextPipeline, buildVectorPipeline } from './pipelines.js';
 
 export { buildTextPipeline, buildVectorPipeline };
 
-/** Data layer for Amazon DocumentDB 5.0 (instance-based). */
+/** Data layer for Amazon DocumentDB 8.0 (instance-based; the same code runs on 5.0). */
 export class DocumentDbDataLayer extends MongoApiDataLayer {
   /**
    * @param {import('@poc/data-layer-core').MongoApiOptions & { hnsw?: { m: number, efConstruction: number } }} options

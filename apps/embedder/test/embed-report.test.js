@@ -69,7 +69,7 @@ const report = buildEmbedderReport({
   },
   targets: {
     mongodb: { serverVersion: '8.0.4', write: write(100000), indexes },
-    documentdb: { serverVersion: '5.0.0', write: write(200000), indexes },
+    documentdb: { serverVersion: '8.0.3', write: write(200000), indexes },
   },
   queries: { count: 223, tokens: 1500, retries: 0 },
   productIds: { total: 2222724, exported: 200000 },

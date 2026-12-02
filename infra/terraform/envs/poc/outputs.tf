@@ -37,7 +37,7 @@ output "report_mongodb_spec" {
 }
 
 output "report_documentdb_spec" {
-  value = "Amazon DocumentDB 5.0, 3 x ${module.documentdb.instance_class}, ${var.aws_region}"
+  value = "Amazon DocumentDB ${join(".", slice(split(".", module.documentdb.engine_version), 0, 2))}, 3 x ${module.documentdb.instance_class}, ${var.aws_region}"
 }
 
 output "atlas_project_id" {

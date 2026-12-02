@@ -34,6 +34,7 @@ module "documentdb" {
   subnet_ids        = module.network.private_subnet_ids
   security_group_id = module.network.docdb_security_group_id
   instance_class    = var.docdb_instance_class
+  engine_version    = var.docdb_engine_version
   storage_type      = var.docdb_storage_type
 }
 

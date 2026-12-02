@@ -72,5 +72,5 @@ export const envSchema = z.object({
   BENCH_WARMUP_SECONDS: int(15).pipe(z.number().min(0)),
 
   REPORT_MONGODB_SPEC: z.string().default('MongoDB Atlas M30, 3-node replica set, AWS eu-west-1'),
-  REPORT_DOCUMENTDB_SPEC: z.string().default('Amazon DocumentDB 5.0, 3 x db.r6g.large, eu-west-1'),
+  REPORT_DOCUMENTDB_SPEC: z.string().default('Amazon DocumentDB 8.0, 3 x db.r6g.large, eu-west-1'),
 });

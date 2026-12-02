@@ -1,6 +1,6 @@
 # Infrastructure runbook
 
-Terraform for the PoC: one VPC, an Atlas M30 replica set (peered into the VPC), a 3-node DocumentDB 5.0 cluster, and two EC2 runner hosts. Everything is in one region, `eu-west-2` by default.
+Terraform for the PoC: one VPC, an Atlas M30 replica set (peered into the VPC), a 3-node DocumentDB 8.0 cluster, and two EC2 runner hosts. Everything is in one region, `eu-west-2` by default.
 
 Layout: `terraform/modules/{network,atlas,documentdb,runner}` and `terraform/envs/poc` (the root module you run).
 
@@ -10,7 +10,7 @@ Layout: `terraform/modules/{network,atlas,documentdb,runner}` and `terraform/env
 |---|---|
 | `network` | VPC, 1 public subnet, 3 private subnets (one per AZ), IGW, runner and DocumentDB security groups (27017 allowed from the runner SG only) |
 | `atlas` | In an existing project you name (the project itself is never created or deleted): network container and peering (accepted on the AWS side, with routes), IP access list for the VPC CIDR, SCRAM user (`readWrite` + `dbAdmin` on the PoC database only), M30 `REPLICASET` with 3 electable nodes, MongoDB 8.0, auto-scaling off, backups off, no search nodes |
-| `documentdb` | Subnet group, `docdb5.0` parameter group (`tls=enabled`), encrypted cluster (`5.0.0`), 3 x `db.r6g.large`, 1-day backups, no final snapshot |
+| `documentdb` | Subnet group, `docdb8.0` parameter group (`tls=enabled`), encrypted cluster (`8.0.3`, variable `docdb_engine_version`; an existing 5.0 cluster upgrades in place), 3 x `db.r6g.large`, 1-day backups, no final snapshot |
 | `runner` | `api` (`c7i.2xlarge`) and `harness` (`c7i.4xlarge`) on Amazon Linux 2023, SSM access only, Node 24 and git installed at boot, AWS `global-bundle.pem` at `/opt/poc/certs/` |
 
 mongosh --tls --host docdbcomparison.cluster-cymtbjk7fwn8.us-east-1.docdb.amazonaws.com:27017 --tlsCAFile  global-bundle.pem --username dbUser --password dbPassword --retryWrites false

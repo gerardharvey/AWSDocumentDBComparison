@@ -8,7 +8,7 @@ import { buildLoaderReport, renderLoaderMarkdown } from '../src/loader-report.js
 /** @param {'mongodb' | 'documentdb'} target @param {number} wallMs */
 const result = (target, wallMs) => ({
   target,
-  serverVersion: target === 'mongodb' ? '8.0.4' : '5.0.0',
+  serverVersion: target === 'mongodb' ? '8.0.4' : '8.0.3',
   dbName: 'ecommerce_poc',
   dropped: true,
   expected: 1000,
@@ -57,7 +57,7 @@ const settings = {
 const metadata = buildReportMetadata({
   config: { REPORT_MONGODB_SPEC: 'Atlas M30', REPORT_DOCUMENTDB_SPEC: 'DocDB r6g.large' },
   driverVersion: '6.22.0',
-  serverVersions: { mongodb: '8.0.4', documentdb: '5.0.0' },
+  serverVersions: { mongodb: '8.0.4', documentdb: '8.0.3' },
 });
 
 test('report has one entry per target and a prepare summary', () => {

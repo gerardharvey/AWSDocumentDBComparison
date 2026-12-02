@@ -38,3 +38,14 @@ variable "master_username" {
   type    = string
   default = "pocadmin"
 }
+
+variable "engine_version" {
+  description = "DocumentDB engine version, for example 8.0.3. The parameter group family is derived from it."
+  type        = string
+  default     = "8.0.3"
+
+  validation {
+    condition     = can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+$", var.engine_version))
+    error_message = "engine_version must look like 8.0.3."
+  }
+}

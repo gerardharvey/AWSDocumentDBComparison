@@ -1,5 +1,5 @@
 // @ts-check
-// Aggregation pipelines for Amazon DocumentDB 5.0. Pure functions, so they are unit-tested without a cluster.
+// Aggregation pipelines for Amazon DocumentDB (8.0; the same pipelines run on 5.0). Pure functions, so they are unit-tested without a cluster.
 import { asBsonDoubles } from '@poc/shared';
 import { PRODUCT_PUBLIC_FIELDS } from '@poc/data-layer-core';
 
@@ -25,7 +25,7 @@ export function buildTextPipeline(query, { limit, category }) {
 }
 
 /**
- * `$search.vectorSearch` pipeline (DocumentDB 5.0). It has no pre-filter, so a category is applied with a `$match`
+ * `$search.vectorSearch` pipeline (works on DocumentDB 5.0 and 8.0). It has no pre-filter, so a category is applied with a `$match`
  * afterwards and `k` is oversampled so enough results survive it; the result is then cut to `limit`.
  * DocumentDB exposes no score, so none is projected and callers get rank order.
  * @param {number[]} vector

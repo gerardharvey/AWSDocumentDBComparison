@@ -34,7 +34,7 @@ The storefront (catalogue, categories, product details, search, cart, checkout, 
 | Runtime                | Node.js 24 LTS, ESM (`"type": "module"`)                                                                              | Use the same version on every host                                                |
 | Monorepo               | npm workspaces                                                                                                        | No Nx, Turbo or Lerna                                                             |
 | API                    | Fastify 5 + `node:cluster`                                                                                            | JSON-schema validation and fast serialisation; multiple cores via cluster workers |
-| Database driver        | Official `mongodb` Node.js driver, one pinned version for both targets                                                | Confirm the pinned version works with DocumentDB 5.0                              |
+| Database driver        | Official `mongodb` Node.js driver, one pinned version for both targets                                                | Confirm the pinned version works with DocumentDB 8.0                              |
 | CSV                    | `csv-parse` (streaming API)                                                                                           | &nbsp;                                                                            |
 | Embeddings             | Voyage AI REST API via `fetch`, wrapped in `packages/voyage-client`                                                   | Model `voyage-4`, 1024 dimensions, float                                          |
 | Auth                   | SCRAM-SHA-256 written against Web Crypto (works in Node 24 and browsers), plus a JWT session token via `@fastify/jwt` | See section 13                                                                    |
@@ -60,7 +60,7 @@ The storefront (catalogue, categories, product details, search, cart, checkout, 
                                ┌─────────┴──────────┐
                     data-layer-mongodb      data-layer-documentdb
                                │                    │
-                   MongoDB Atlas M30        Amazon DocumentDB 5.0
+                   MongoDB Atlas M30        Amazon DocumentDB 8.0
                    (AWS eu-west-1, 3 nodes) (eu-west-1, 3 x db.r6g.large)
 
  loader   (console) ── CSV ──▶ canonical products ──▶ both databases (bulk, parallel, timed)
@@ -173,7 +173,7 @@ BENCH_WARMUP_SECONDS=15
 
 # Report labels (printed in every report)
 REPORT_MONGODB_SPEC=MongoDB Atlas M30, 3-node replica set, AWS eu-west-1
-REPORT_DOCUMENTDB_SPEC=Amazon DocumentDB 5.0, 3 x db.r6g.large, eu-west-1
+REPORT_DOCUMENTDB_SPEC=Amazon DocumentDB 8.0, 3 x db.r6g.large, eu-west-1
 ```
 
 ## 7. Data model
@@ -248,7 +248,7 @@ Everything lives under `infra/terraform`. The default region is `eu-west-1` (Ire
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `network`    | VPC, 3 private subnets (one per AZ), 1 public subnet, IGW, security groups                                                                                                       | DocumentDB SG allows 27017 only from the runner SG                                                                                                                                                                                             |
 | `atlas`      | `mongodbatlas_advanced_cluster`, `mongodbatlas_database_user`, IP access list entries for the runner Elastic IPs and any `laptop_cidrs` (no VPC peering)                              | `REPLICASET`, AWS `EU_WEST_1`, instance size `M30`, 3 electable nodes, MongoDB 8.0, compute and disk auto-scaling off, backups off, no dedicated search nodes. Database user uses SCRAM with `readWrite` \+ `dbAdmin` on the PoC database only |
-| `documentdb` | `aws_docdb_subnet_group`, `aws_docdb_cluster_parameter_group` (family `docdb5.0`, `tls=enabled`), `aws_docdb_cluster` (`engine_version 5.0.0`), `aws_docdb_cluster_instance` x 3 | Instance class var default `db.r6g.large`; `storage_type` var (`standard` or `iopt1`); encrypted; `backup_retention_period = 1` (minimum); `skip_final_snapshot = true`                                                                        |
+| `documentdb` | `aws_docdb_subnet_group`, `aws_docdb_cluster_parameter_group` (family `docdb8.0`, `tls=enabled`), `aws_docdb_cluster` (`engine_version 8.0.3`, variable `docdb_engine_version`), `aws_docdb_cluster_instance` x 3 | Instance class var default `db.r6g.large`; `storage_type` var (`standard` or `iopt1`); encrypted; `backup_retention_period = 1` (minimum); `skip_final_snapshot = true`                                                                        |
 | `runner`     | Up to 2 EC2 instances (the harness host is optional through `create_harness`): `api` (default `c7i.2xlarge`) and `harness` (default `c7i.4xlarge`), Amazon Linux 2023                                                                          | Same AZ as the DocumentDB writer and the Atlas primary where possible; SSM Session Manager access (no SSH keys); one Elastic IP per host so the Atlas access list stays valid; user_data installs Node 24 and git and downloads the AWS `global-bundle.pem`                                                  |
 
 
@@ -330,14 +330,14 @@ Atlas vector index `products_vector` (`type: "vectorSearch"`):
 
 Poll `listSearchIndexes()` until `queryable: true`.
 
-DocumentDB text index (requires DocumentDB 5.0):
+DocumentDB text index (5.0 or later):
 
 ```js
 createIndex({ name: "text", description: "text", brand: "text", category: "text" },
   { name: "products_text", weights: { name: 10, brand: 5, category: 3, description: 1 } })
 ```
 
-DocumentDB vector index (instance-based 5.0 cluster):
+DocumentDB vector index (instance-based cluster, 5.0 or later):
 
 ```js
 db.runCommand({ createIndexes: "products", indexes: [{
@@ -581,7 +581,7 @@ API unit test rules:
 
 | Area                | MongoDB Atlas                                                      | Amazon DocumentDB                                                                 | How the PoC handles it                                                                                                                             |
 | ------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Full-text search    | Atlas Search `$search` (Lucene), eventually consistent with writes | `$text` with a text index (5.0+), a subset of MongoDB `$text`                     | Same fields and weights, fuzzy matching off; relevance will differ, so record it as qualitative                                                    |
+| Full-text search    | Atlas Search `$search` (Lucene), eventually consistent with writes | `$text` with a text index (5.0+; V2 on 8.0), a subset of MongoDB `$text`                     | Same fields and weights, fuzzy matching off; relevance will differ, so record it as qualitative                                                    |
 | Vector search       | `$vectorSearch`, HNSW, pre-filtering through `filter` fields       | `$search.vectorSearch`, HNSW or IVFFlat, up to 2,000 dimensions, no pre-filtering | 1024-dimension cosine; unfiltered by default; the filtered scenario uses post-filtering with oversampling on DocumentDB and is reported separately |
 | Search index builds | Asynchronous; poll until `queryable`                               | Built through `createIndexes`                                                     | Both timed until they can be queried                                                                                                               |
 | Retryable writes    | Supported                                                          | Not supported (`retryWrites=false`)                                               | App-level retry for idempotent operations on both                                                                                                  |
@@ -637,7 +637,7 @@ npm run report:compare -- reports/bench-*.json
 
 ## 23. Assumptions to confirm with the user
 
-* Region `eu-west-1`, Atlas MongoDB 8.0, DocumentDB 5.0 on 3 x `db.r6g.large` as the M30 equivalent (vCPU-matched).
+* Region `eu-west-1`, Atlas MongoDB 8.0, DocumentDB 8.0 on 3 x `db.r6g.large` as the M30 equivalent (vCPU-matched).
 * Voyage `voyage-4` at 1024 dimensions, called through the Atlas Embedding and Reranking API (`ai.mongodb.com`) with an Atlas model API key.
 * Prices in GBP minor units, unless the CSV says otherwise.
 * Vue 3 for the frontend.

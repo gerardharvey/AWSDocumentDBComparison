@@ -1,4 +1,4 @@
-// Amazon DocumentDB 5.0 instance-based cluster: one writer plus two replicas.
+// Amazon DocumentDB instance-based cluster (engine version from var.engine_version): one writer plus two replicas.
 
 terraform {
   required_providers {
@@ -13,6 +13,11 @@ terraform {
   }
 }
 
+locals {
+  // "8.0.3" -> "docdb8.0". The family must match the engine's major version.
+  parameter_group_family = "docdb${join(".", slice(split(".", var.engine_version), 0, 2))}"
+}
+
 // No special characters: the password is embedded in a connection string.
 resource "random_password" "master" {
   length  = 32
@@ -25,9 +30,15 @@ resource "aws_docdb_subnet_group" "this" {
 }
 
 resource "aws_docdb_cluster_parameter_group" "this" {
-  name        = "${var.name_prefix}-docdb50"
-  family      = "docdb5.0"
+  name        = "${var.name_prefix}-${replace(local.parameter_group_family, ".", "")}"
+  family      = local.parameter_group_family
   description = "PoC parameter group, TLS enabled"
+
+  // A new family means a new group (the name changes with it). It must exist before the cluster switches to it,
+  // and the old one can only be deleted after the cluster has stopped using it.
+  lifecycle {
+    create_before_destroy = true
+  }
 
   parameter {
     name  = "tls"
@@ -38,7 +49,8 @@ resource "aws_docdb_cluster_parameter_group" "this" {
 resource "aws_docdb_cluster" "this" {
   cluster_identifier              = "${var.name_prefix}-docdb"
   engine                          = "docdb"
-  engine_version                  = "5.0.0"
+  engine_version                  = var.engine_version
+  allow_major_version_upgrade     = true // lets an existing 5.0 cluster upgrade in place to 8.0
   master_username                 = var.master_username
   master_password                 = random_password.master.result
   db_subnet_group_name            = aws_docdb_subnet_group.this.name

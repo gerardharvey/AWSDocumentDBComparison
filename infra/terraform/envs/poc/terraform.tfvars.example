@@ -14,4 +14,5 @@ expires_on       = "2026-12-31"
 # atlas_instance_size  = "M30"
 # atlas_disk_size_gb   = 40
 # docdb_instance_class = "db.r6g.large"   # try db.r5.large for another pairing
+# docdb_engine_version = "8.0.3"         # latest 8.0 in eu-west-1; a 5.0 cluster upgrades in place
 # docdb_storage_type   = "standard"       # or iopt1

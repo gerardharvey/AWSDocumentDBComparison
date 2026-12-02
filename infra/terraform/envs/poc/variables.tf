@@ -68,6 +68,12 @@ variable "docdb_instance_class" {
   default     = "db.r6g.large"
 }
 
+variable "docdb_engine_version" {
+  description = "DocumentDB engine version. 8.0.3 is the latest 8.0 release in eu-west-1."
+  type        = string
+  default     = "8.0.3"
+}
+
 variable "docdb_storage_type" {
   description = "standard or iopt1"
   type        = string
