@@ -161,11 +161,16 @@ export async function run(argv) {
     if (needsVoyage && !voyage) throw new Error('VOYAGE_API_KEY is not set');
 
     // 1. Choose products. The cache index is read first so the choice can skip products already embedded.
-    ui.info('Reading the embedding cache...');
-    const cacheIndex = await stage('cache index', () => loadCacheIndex(cachePath));
-    ui.info(
-      `  ${num(cacheIndex.latest.size)} cached vectors${cacheIndex.incomplete > 0 ? `, ${cacheIndex.incomplete} incomplete line(s) ignored` : ''}`,
-    );
+    // --indexes-only needs no vectors, so it skips the multi-gigabyte cache and only counts the subset.
+    /** @type {import('./cache.js').CacheIndex} */
+    let cacheIndex = { latest: new Map(), lines: 0, incomplete: 0 };
+    if (!args.indexesOnly) {
+      ui.info('Reading the embedding cache...');
+      cacheIndex = await stage('cache index', () => loadCacheIndex(cachePath));
+      ui.info(
+        `  ${num(cacheIndex.latest.size)} cached vectors${cacheIndex.incomplete > 0 ? `, ${cacheIndex.incomplete} incomplete line(s) ignored` : ''}`,
+      );
+    }
     ui.info(
       args.source === 'cache'
         ? 'Selecting products from data/cache/products.ndjson...'
@@ -177,12 +182,14 @@ export async function run(argv) {
             productsPath,
             rule,
             cacheIndex,
+            countOnly: args.indexesOnly,
             onProgress: (n) => ui.progress(`  scanned ${num(n)} products`),
           })
         : selectFromDatabase({
             settings: getTargetSettings(config, args.source),
             rule,
             cacheIndex,
+            countOnly: args.indexesOnly,
           }),
     );
     ui.endProgress();

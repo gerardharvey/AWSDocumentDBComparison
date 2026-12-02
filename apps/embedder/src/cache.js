@@ -42,6 +42,17 @@ export function formatCacheLine(id, hash, embedding) {
 }
 
 /**
+ * Copy a string so it does not point into a larger one. V8 makes a substring of a long string a "sliced string"
+ * that keeps the whole parent alive: without this, remembering a 64-character hash from each 15 KB cache line
+ * keeps every line in memory and a 538,000-product cache needs about 8 GB.
+ * @param {string} text
+ * @returns {string} An independent copy.
+ */
+export function detachString(text) {
+  return Buffer.from(text, 'utf8').toString('utf8');
+}
+
+/**
  * Read the id and hash from a cache line without parsing the vector.
  * @param {string} line
  * @returns {{ id: string, hash: string } | null} Null when the line is not a complete cache entry.
@@ -49,7 +60,7 @@ export function formatCacheLine(id, hash, embedding) {
 export function readCacheKey(line) {
   const match = PREFIX.exec(line);
   if (!match || !line.endsWith(']}')) return null;
-  return { id: JSON.parse(match[1]), hash: match[2] };
+  return { id: detachString(JSON.parse(match[1])), hash: detachString(match[2]) };
 }
 
 /**

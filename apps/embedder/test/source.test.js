@@ -74,3 +74,27 @@ test('eligibleFilter expresses the subset as a database filter', () => {
     'attributes.reviews': { $gte: 50 },
   });
 });
+
+test('countOnly counts the subset without building texts, hashes or work lists', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'embsrc-'));
+  try {
+    const file = path.join(dir, 'products.ndjson');
+    await writeFile(
+      file,
+      [product('A', 4.5, 100), product('B', 2, 100), product('C', 5, 500)]
+        .map((r) => JSON.stringify(r))
+        .join('\n') + '\n',
+    );
+    const empty = { latest: new Map(), lines: 0, incomplete: 0 };
+    const s = await selectFromNdjson({
+      productsPath: file,
+      rule,
+      cacheIndex: empty,
+      countOnly: true,
+    });
+    assert.deepEqual({ scanned: s.scanned, eligible: s.eligible }, { scanned: 3, eligible: 2 });
+    assert.deepEqual([s.wanted, s.todo], [[], []]);
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});

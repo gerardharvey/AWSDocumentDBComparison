@@ -8,6 +8,7 @@ import path from 'node:path';
 import {
   cacheFileName,
   formatCacheLine,
+  detachString,
   readCacheKey,
   loadCacheIndex,
   openCacheAppender,
@@ -90,4 +91,15 @@ test('planCacheWrite marks the newest matching line and reports products with no
   assert.deepEqual([...plan.keep], [0, 0, 1]);
   assert.equal(plan.count, 1);
   assert.deepEqual(plan.missing, ['B', 'Z']);
+});
+
+test('detachString returns an equal string that does not point into a larger one', () => {
+  const line = formatCacheLine(
+    'A',
+    H1,
+    Array.from({ length: 1024 }, (_, i) => i / 7),
+  );
+  const key = readCacheKey(line);
+  assert.deepEqual(key, { id: 'A', hash: H1 });
+  assert.equal(detachString('héllo'), 'héllo');
 });

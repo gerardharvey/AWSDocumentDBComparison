@@ -52,14 +52,22 @@ export function partitionByCache(products, { model, dimension }, cacheIndex) {
  * @param {SelectionRule} args.rule
  * @param {import('./cache.js').CacheIndex} args.cacheIndex
  * @param {(scanned: number) => void} [args.onProgress]
+ * @param {boolean} [args.countOnly] Only count the subset; build no texts, hashes or work lists (for --indexes-only).
  * @returns {Promise<Selection>}
  * @throws {Error} When the file is missing or a line is not valid JSON.
  */
-export async function selectFromNdjson({ productsPath, rule, cacheIndex, onProgress }) {
+export async function selectFromNdjson({
+  productsPath,
+  rule,
+  cacheIndex,
+  onProgress,
+  countOnly = false,
+}) {
   const rl = createInterface({ input: createReadStream(productsPath), crlfDelay: Infinity });
   /** @type {import('@poc/shared').EmbeddableProduct[]} */
   const eligibleProducts = [];
   let scanned = 0;
+  let eligibleCount = 0;
   for await (const line of rl) {
     if (line === '') continue;
     scanned++;
@@ -67,6 +75,10 @@ export async function selectFromNdjson({ productsPath, rule, cacheIndex, onProgr
     // Cheap pre-check before the full parse would need the raw rating; parsing 2M small lines is fast enough.
     const product = JSON.parse(line);
     if (isEmbeddable(product, rule)) {
+      if (countOnly) {
+        eligibleCount++;
+        continue;
+      }
       eligibleProducts.push({
         _id: product._id,
         name: product.name,
@@ -78,6 +90,7 @@ export async function selectFromNdjson({ productsPath, rule, cacheIndex, onProgr
       });
     }
   }
+  if (countOnly) return { scanned, eligible: eligibleCount, wanted: [], todo: [], cacheHits: 0 };
   return {
     scanned,
     eligible: eligibleProducts.length,
@@ -100,16 +113,18 @@ export function eligibleFilter({ minRating, minReviews }) {
  * @param {import('@poc/shared').TargetSettings} args.settings Database to read.
  * @param {SelectionRule} args.rule
  * @param {import('./cache.js').CacheIndex} args.cacheIndex
+ * @param {boolean} [args.countOnly] Only count the subset (for --indexes-only).
  * @returns {Promise<Selection>}
  * @throws {Error} When the database cannot be reached.
  */
-export async function selectFromDatabase({ settings, rule, cacheIndex }) {
+export async function selectFromDatabase({ settings, rule, cacheIndex, countOnly = false }) {
   const client = new MongoClient(settings.uri, settings.clientOptions);
   try {
     await client.connect();
     const products = client.db(settings.dbName).collection('products');
     const subset = eligibleFilter(rule);
     const eligible = await products.countDocuments(subset);
+    if (countOnly) return { scanned: 0, eligible, wanted: [], todo: [], cacheHits: 0 };
     const cursor = products.find(
       { ...subset, $or: [{ embeddingStale: true }, { embedding: { $exists: false } }] },
       {
