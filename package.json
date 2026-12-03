@@ -24,7 +24,8 @@
     "test:contract": "node scripts/run-contract.js",
     "seed:users": "node scripts/seed-users.js",
     "api:mongodb": "DATA_LAYER=mongodb API_PORT=3001 node apps/api/src/server.js",
-    "api:documentdb": "DATA_LAYER=documentdb API_PORT=3002 node apps/api/src/server.js"
+    "api:documentdb": "DATA_LAYER=documentdb API_PORT=3002 node apps/api/src/server.js",
+    "web": "cd apps/web && vite"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
