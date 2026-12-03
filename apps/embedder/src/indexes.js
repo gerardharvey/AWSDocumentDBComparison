@@ -102,6 +102,41 @@ export async function ensureAtlasIndexes(products, options) {
 }
 
 /**
+ * Drop and recreate `products_vectors` from `products`, streaming in small batches so the Node.js
+ * process never holds the full embedded set in memory. DocumentDB may not execute `$out` server-side,
+ * so a plain `aggregate([…, {$out}]).toArray()` can materialise 500 k+ large documents in one go.
+ * @param {import('mongodb').Db} db
+ * @param {{ batchSize?: number, onStatus?: (msg: string) => void }} opts
+ * @returns {Promise<number>} Number of documents copied.
+ */
+async function copyEmbeddedProducts(db, { batchSize = 500, onStatus } = {}) {
+  const dest = db.collection('products_vectors');
+  await dest.drop().catch(() => {
+    // collection may not exist yet; that is fine
+  });
+  const cursor = db
+    .collection('products')
+    .find({ embedding: { $exists: true, $type: 'array' } }, { batchSize });
+  let total = 0;
+  /** @type {object[]} */
+  let batch = [];
+  for await (const doc of cursor) {
+    batch.push(doc);
+    if (batch.length >= batchSize) {
+      await dest.insertMany(batch, { ordered: false });
+      total += batch.length;
+      batch = [];
+      onStatus?.(`  copied ${total.toLocaleString()} documents to products_vectors…`);
+    }
+  }
+  if (batch.length > 0) {
+    await dest.insertMany(batch, { ordered: false });
+    total += batch.length;
+  }
+  return total;
+}
+
+/**
  * Create the DocumentDB text and vector indexes, then run one query against each to show they answer.
  * The two builds run one after the other, because DocumentDB does not build HNSW indexes in parallel.
  * @param {import('mongodb').Db} db
@@ -134,14 +169,10 @@ export async function ensureDocumentDbIndexes(db, options) {
 
   // Copy every product that has an embedding into products_vectors. Building the HNSW index on this
   // collection avoids "Invalid type for vector" errors caused by documents without an embedding field.
+  // Stream in batches rather than $out so the driver never materialises the full set in Node memory.
   const vectorTimer = startTimer();
   onStatus?.('populating products_vectors from products with embeddings');
-  await products
-    .aggregate([
-      { $match: { embedding: { $exists: true, $type: 'array' } } },
-      { $out: 'products_vectors' },
-    ])
-    .toArray();
+  await copyEmbeddedProducts(db, { batchSize: 500, onStatus });
   const productVectors = db.collection('products_vectors');
   const vectorNames = new Set(
     (await productVectors.listIndexes().toArray()).map((i) => String(i.name)),

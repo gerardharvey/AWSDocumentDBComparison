@@ -64,17 +64,29 @@ export class DocumentDbDataLayer extends MongoApiDataLayer {
       await products.createIndex(/** @type {any} */ (key), options);
     }
 
-    // Ensure products_vectors exists (the embedder creates it; here we create it if missing so the
-    // data layer works correctly even when called outside the embedder flow, e.g. contract tests).
+    // Ensure products_vectors exists. The embedder populates it; here we create it if missing so
+    // the data layer works in contract tests and other non-embedder contexts. Stream in batches to
+    // avoid materialising 500 k+ large documents in Node.js memory (DocumentDB may not run $out
+    // server-side the way Atlas does).
     const vectorsExist =
       (await this.database.listCollections({ name: 'products_vectors' }).toArray()).length > 0;
     if (!vectorsExist) {
-      await products
-        .aggregate([
-          { $match: { embedding: { $exists: true, $type: 'array' } } },
-          { $out: 'products_vectors' },
-        ])
-        .toArray();
+      const dest = this.database.collection('products_vectors');
+      const BATCH = 500;
+      const cursor = products.find(
+        { embedding: { $exists: true, $type: 'array' } },
+        { batchSize: BATCH },
+      );
+      /** @type {object[]} */
+      let batch = [];
+      for await (const doc of cursor) {
+        batch.push(doc);
+        if (batch.length >= BATCH) {
+          await dest.insertMany(batch, { ordered: false });
+          batch = [];
+        }
+      }
+      if (batch.length > 0) await dest.insertMany(batch, { ordered: false });
     }
 
     const productVectors = this.database.collection('products_vectors');
