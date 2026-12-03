@@ -41,8 +41,9 @@ export class DocumentDbDataLayer extends MongoApiDataLayer {
    * @returns {Promise<{ items: import('@poc/data-layer-core').ProductHit[] }>}
    */
   async _vectorSearch(vector, options) {
+    // Vector searches run against products_vectors (populated and indexed by the embedder).
     const items = await this.database
-      .collection('products')
+      .collection('products_vectors')
       .aggregate(buildVectorPipeline(vector, options))
       .toArray();
     return { items: /** @type {any} */ (items) };
@@ -51,19 +52,39 @@ export class DocumentDbDataLayer extends MongoApiDataLayer {
   /**
    * Create the text index and the HNSW vector index if missing. DocumentDB builds both inside the call, so there is
    * nothing to poll. `createIndex` with `vectorOptions` fails in some drivers, so the command is sent directly.
+   * The HNSW index lives on `products_vectors` (a copy of products that have an embedding), which avoids
+   * "Invalid type for vector" errors from documents without an embedding field.
    * @returns {Promise<void>}
    */
   async _ensureSearchIndexes() {
     const products = this.database.collection('products');
-    const names = new Set((await products.listIndexes().toArray()).map((i) => String(i.name)));
-    if (!names.has(TEXT_INDEX_NAME)) {
+    const textNames = new Set((await products.listIndexes().toArray()).map((i) => String(i.name)));
+    if (!textNames.has(TEXT_INDEX_NAME)) {
       const { key, options } = documentDbTextIndex();
       await products.createIndex(/** @type {any} */ (key), options);
     }
-    if (!names.has(VECTOR_INDEX_NAME)) {
+
+    // Ensure products_vectors exists (the embedder creates it; here we create it if missing so the
+    // data layer works correctly even when called outside the embedder flow, e.g. contract tests).
+    const vectorsExist =
+      (await this.database.listCollections({ name: 'products_vectors' }).toArray()).length > 0;
+    if (!vectorsExist) {
+      await products
+        .aggregate([
+          { $match: { embedding: { $exists: true, $type: 'array' } } },
+          { $out: 'products_vectors' },
+        ])
+        .toArray();
+    }
+
+    const productVectors = this.database.collection('products_vectors');
+    const vectorNames = new Set(
+      (await productVectors.listIndexes().toArray()).map((i) => String(i.name)),
+    );
+    if (!vectorNames.has(VECTOR_INDEX_NAME)) {
       await this.database.command(
         documentDbVectorIndexCommand({
-          collection: 'products',
+          collection: 'products_vectors',
           dimensions: this.dimension,
           m: this.hnsw.m,
           efConstruction: this.hnsw.efConstruction,

@@ -132,27 +132,40 @@ export async function ensureDocumentDbIndexes(db, options) {
     ms: textTimer.elapsedMs(),
   };
 
+  // Copy every product that has an embedding into products_vectors. Building the HNSW index on this
+  // collection avoids "Invalid type for vector" errors caused by documents without an embedding field.
   const vectorTimer = startTimer();
-  const vectorExisted = names.has(VECTOR_INDEX_NAME);
+  onStatus?.('populating products_vectors from products with embeddings');
+  await products
+    .aggregate([
+      { $match: { embedding: { $exists: true, $type: 'array' } } },
+      { $out: 'products_vectors' },
+    ])
+    .toArray();
+  const productVectors = db.collection('products_vectors');
+  const vectorNames = new Set(
+    (await productVectors.listIndexes().toArray()).map((i) => String(i.name)),
+  );
+  const vectorExisted = vectorNames.has(VECTOR_INDEX_NAME);
   if (!vectorExisted) {
     onStatus?.(
       `creating DocumentDB HNSW vector index ${VECTOR_INDEX_NAME} (this can take a long time)`,
     );
     await db.command(
       documentDbVectorIndexCommand({
-        collection: 'products',
+        collection: 'products_vectors',
         dimensions: options.dimension,
         m: options.m,
         efConstruction: options.efConstruction,
       }),
     );
   }
-  const sample = await products.findOne(
+  const sample = await productVectors.findOne(
     { embedding: { $exists: true } },
     { projection: { embedding: 1 } },
   );
   const probe = sample
-    ? await nearestIds(products, 'documentdb', /** @type {number[]} */ (sample.embedding), {
+    ? await nearestIds(productVectors, 'documentdb', /** @type {number[]} */ (sample.embedding), {
         limit: 1,
         candidates: options.candidates,
       })
