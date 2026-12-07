@@ -23,9 +23,15 @@
     "test:scram": "node --test \"packages/scram/test/*.test.js\"",
     "test:contract": "node scripts/run-contract.js",
     "seed:users": "node scripts/seed-users.js",
-    "api:mongodb": "DATA_LAYER=mongodb API_PORT=3001 node apps/api/src/server.js",
-    "api:documentdb": "DATA_LAYER=documentdb API_PORT=3002 node apps/api/src/server.js",
-    "web": "cd apps/web && vite"
+    "api:mongodb": "DATA_LAYER=mongodb API_PORT=3001 API_WORKERS=1 DB_MAX_POOL_SIZE=10 API_QUERY_EMBEDDING_CACHE_SIZE=100 SWAGGER_ENABLED=false LOG_LEVEL=warn node --max-old-space-size=1024 apps/api/src/server.js",
+    "api:documentdb": "DATA_LAYER=documentdb API_PORT=3002 API_WORKERS=1 DB_MAX_POOL_SIZE=10 API_QUERY_EMBEDDING_CACHE_SIZE=100 SWAGGER_ENABLED=false LOG_LEVEL=warn node --max-old-space-size=1024 apps/api/src/server.js",
+    "web": "cd apps/web && API_PORT=3001 vite",
+    "web:mongodb": "cd apps/web && API_PORT=3001 vite",
+    "web:documentdb": "cd apps/web && API_PORT=3002 vite",
+    "bench": "node apps/load-harness/src/cli.js",
+    "bench:compare": "node apps/load-harness/src/cli.js compare",
+    "bench:reset": "node apps/load-harness/src/cli.js reset",
+    "report:compare": "node scripts/compare-reports.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

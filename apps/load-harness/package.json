@@ -1,0 +1,18 @@
+{
+  "name": "@poc/load-harness",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/cli.js",
+  "scripts": {
+    "bench": "node src/cli.js",
+    "compare": "node src/cli.js compare",
+    "reset": "node src/cli.js reset"
+  },
+  "dependencies": {
+    "@poc/config": "*",
+    "@poc/scram": "*",
+    "@poc/shared": "*",
+    "undici": "^7.0.0"
+  }
+}

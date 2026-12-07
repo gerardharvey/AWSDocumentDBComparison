@@ -56,19 +56,21 @@ export async function buildApp({ config, dataLayer, embedder }) {
   });
   // Rate limiting is opt-in per route (only /api/auth/* sets `config.rateLimit`), so benchmarks are never throttled.
   await app.register(rateLimit, { global: false });
-  await app.register(swagger, {
-    openapi: {
-      info: {
-        title: 'Retail eCommerce PoC API',
-        version: '0.1.0',
-        description: `Data layer: ${layerName}`,
+  if (config.SWAGGER_ENABLED) {
+    await app.register(swagger, {
+      openapi: {
+        info: {
+          title: 'Retail eCommerce PoC API',
+          version: '0.1.0',
+          description: `Data layer: ${layerName}`,
+        },
+        components: {
+          securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
+        },
       },
-      components: {
-        securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
-      },
-    },
-  });
-  await app.register(swaggerUi, { routePrefix: '/docs' });
+    });
+    await app.register(swaggerUi, { routePrefix: '/docs' });
+  }
 
   app.decorate('config', config);
   app.decorate('data', withTiming(dataLayer, 'dbMs'));

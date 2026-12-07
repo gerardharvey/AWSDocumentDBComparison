@@ -34,7 +34,7 @@ Conventions: lists return `{ items, page, pageSize, hasMore }` with `pageSize` c
 ## Test
 
 ```bash
-npm run test:api                                          # every API test, no network
+npm run test:api  n                                        # every API test, no network
 node --test apps/api/test/routes/products.search.test.js  # one route group on its own
 ```
 

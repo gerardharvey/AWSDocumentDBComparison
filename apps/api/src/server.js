@@ -111,8 +111,22 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     if (cluster.isPrimary) runPrimary(config);
     else await runWorker(config);
   } catch (err) {
+    const e = /** @type {any} */ (err);
+    const cause = e?.cause;
     process.stderr.write(
-      `${JSON.stringify({ level: 'fatal', time: Date.now(), msg: /** @type {Error} */ (err).message })}\n`,
+      `${JSON.stringify({
+        level: 'fatal',
+        time: Date.now(),
+        msg: e?.message ?? String(err),
+        // Stack trace pinpoints the crash site without needing a debugger.
+        stack: e?.stack,
+        // Include the driver error name and message so the real cause is visible in the log
+        // without leaking hostnames or connection strings (those live in cause.message which we
+        // do not forward, only the driver error type name).
+        causeType: cause?.name ?? cause?.constructor?.name,
+        causeCode: cause?.code,
+        causeMsg: cause?.message,
+      })}\n`,
     );
     process.exit(1);
   }

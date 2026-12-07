@@ -20,8 +20,22 @@ export function newTimings() {
 }
 
 /**
+ * Whether an object is a plain method namespace: a non-null, non-array object whose every own
+ * enumerable value is a function. Only these are worth recursing into; arbitrary objects (MongoClient,
+ * config records, etc.) must not be walked because they can have circular references or extreme depth.
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function isMethodNamespace(value) {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const entries = Object.entries(value);
+  return entries.length > 0 && entries.every(([, v]) => typeof v === 'function');
+}
+
+/**
  * Wrap every async function in an object tree (one level of nesting) so its elapsed time is added to the current
- * request's timings under `bucket`. Non-function, non-object members are copied unchanged.
+ * request's timings under `bucket`. Only plain method-namespace objects are recursed into; arbitrary objects
+ * (driver clients, config records, etc.) are copied through unchanged to avoid circular-reference stack overflows.
  * @template {object} T
  * @param {T} target
  * @param {'dbMs' | 'embedMs'} bucket
@@ -45,7 +59,7 @@ export function withTiming(target, bucket) {
           }
         }
       };
-    } else if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+    } else if (isMethodNamespace(value)) {
       out[key] = withTiming(value, bucket);
     } else {
       out[key] = value;

@@ -54,6 +54,7 @@ export const envSchema = z.object({
   API_PORT: int(3000).pipe(z.number().min(1).max(65535)),
   API_WORKERS: int(0).pipe(z.number().min(0)),
   API_QUERY_EMBEDDING_CACHE_SIZE: int(1000).pipe(z.number().min(0)),
+  SWAGGER_ENABLED: bool(true),
   JWT_SECRET: optStr,
   JWT_TTL_SECONDS: int(3600).pipe(z.number().min(1)),
   SCRAM_ITERATIONS: int(600000).pipe(z.number().min(4096)),
