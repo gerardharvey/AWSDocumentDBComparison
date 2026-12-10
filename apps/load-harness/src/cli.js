@@ -68,7 +68,8 @@ async function main() {
     REPORT_DOCUMENTDB_SPEC: process.env.REPORT_DOCUMENTDB_SPEC ?? 'Amazon DocumentDB 8.0',
   };
 
-  const args = parseCliArgs(argv.slice(1), rawEnv);
+  const isSubcommand = command === 'compare' || command === 'reset';
+  const args = parseCliArgs(isSubcommand ? argv.slice(1) : argv, rawEnv);
   const mongodbSpec = String(rawEnv.REPORT_MONGODB_SPEC);
   const documentdbSpec = String(rawEnv.REPORT_DOCUMENTDB_SPEC);
 
