@@ -2,6 +2,7 @@
 // Entry point: routes bench | compare | reset sub-commands based on the first CLI argument.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
 
 import { parseCliArgs } from './args.js';
 
@@ -47,6 +48,7 @@ Prerequisites: run \`npm run embed -- --target both\` first to generate benchmar
 `;
 
 async function main() {
+  dotenv.config();
   const argv = process.argv.slice(2);
 
   if (argv.includes('--help') || argv.includes('-h')) {
