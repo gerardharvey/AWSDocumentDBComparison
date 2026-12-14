@@ -9,12 +9,11 @@ test('reports status, data layer, server version and ping latency without auth',
   const { app } = await buildTestApp();
   const res = await app.inject('/api/health');
   assert.equal(res.statusCode, 200);
-  assert.deepEqual(res.json(), {
-    status: 'ok',
-    dataLayer: 'mongodb',
-    serverVersion: 'in-memory',
-    dbPingMs: 0,
-  });
+  const body = res.json();
+  assert.equal(body.status, 'ok');
+  assert.equal(body.dataLayer, 'mongodb');
+  assert.equal(body.serverVersion, 'in-memory');
+  assert.ok(typeof body.dbPingMs === 'number' && body.dbPingMs >= 0);
   assert.equal(res.headers['x-data-layer'], 'mongodb');
   assert.match(String(res.headers['server-timing']), /^db;dur=/);
   await app.close();
@@ -31,7 +30,7 @@ test('reports the data layer the app was built with', async () => {
 
 test('returns a 503 envelope when the database ping fails', async () => {
   const layer = createInMemoryDataLayer({});
-  layer.ping = async () => {
+  layer.categories.list = async () => {
     throw new DataLayerError('UNAVAILABLE', 'database unavailable');
   };
   const { app } = await buildTestApp({ dataLayer: layer });

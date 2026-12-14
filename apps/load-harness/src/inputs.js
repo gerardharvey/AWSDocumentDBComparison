@@ -43,7 +43,7 @@ export async function loadInputs(dataDir = process.cwd()) {
     );
   }
 
-  /** @type {{ ids: string[], categories: string[] }} */
+  /** @type {{ ids: string[], categories: ({ slug: string } | string)[] }} */
   const idsData = JSON.parse(idsRaw);
   /** @type {{ text: string, vector: number[] }[]} */
   const queries = JSON.parse(queriesRaw);
@@ -53,9 +53,13 @@ export async function loadInputs(dataDir = process.cwd()) {
   if (!Array.isArray(queries) || queries.length === 0)
     throw new Error('queries.json is empty or malformed');
 
+  const categories = (idsData.categories ?? []).map((c) =>
+    typeof c === 'string' ? c : c.slug,
+  );
+
   return {
     productIds: idsData.ids,
-    categories: idsData.categories ?? [],
+    categories,
     queries,
   };
 }
