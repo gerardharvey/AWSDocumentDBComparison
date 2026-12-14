@@ -36,6 +36,8 @@ const TRANSIENT_NAMES = new Set([
   'MongoWaitQueueTimeoutError',
   'MongoTopologyClosedError',
   'MongoNotConnectedError',
+  // Thrown when the driver ends an implicit session on a recycled connection under pool pressure.
+  'MongoExpiredSessionError',
 ]);
 
 /**
