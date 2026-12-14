@@ -157,11 +157,9 @@ export function buildRequest(scenario, inputs, rng, token) {
           description: 'Auto-generated benchmark product',
           brand: 'BenchBrand',
           category: 'Electronics',
-          categorySlug: 'electronics',
           priceMinor: 999,
           currency: 'GBP',
           stock: 100,
-          attributes: {},
         }),
         headers: jsonHeaders,
       };
