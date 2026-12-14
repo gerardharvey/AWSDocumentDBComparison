@@ -44,7 +44,14 @@ function isMethodNamespace(value) {
 export function withTiming(target, bucket) {
   /** @type {Record<string, any>} */
   const out = {};
-  for (const [key, value] of Object.entries(target)) {
+  // Collect own properties plus prototype methods so class-based data layers
+  // expose all their methods (Object.entries only sees own enumerable properties).
+  const keys = new Set([
+    ...Object.keys(target),
+    ...Object.getOwnPropertyNames(Object.getPrototypeOf(target)).filter((k) => k !== 'constructor'),
+  ]);
+  for (const key of keys) {
+    const value = /** @type {any} */ (target)[key];
     if (typeof value === 'function') {
       out[key] = async (/** @type {unknown[]} */ ...args) => {
         const store = timingStorage.getStore();
