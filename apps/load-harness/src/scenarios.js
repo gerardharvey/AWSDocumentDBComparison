@@ -140,7 +140,7 @@ export function buildRequest(scenario, inputs, rng, token) {
         path: '/api/products',
         body: JSON.stringify({
           filter: { category: cat },
-          changes: { set: { 'attributes.promo': 'sale' } },
+          changes: { set: { attributes: { promo: 'sale' } } },
         }),
         headers: jsonHeaders,
       };

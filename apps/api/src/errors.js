@@ -66,7 +66,14 @@ export function describeError(err) {
 export function registerErrorHandling(app) {
   app.setErrorHandler((err, request, reply) => {
     const { status, code, message, details } = describeError(err);
-    if (status >= 500) request.log.error({ err }, 'request failed');
+    if (status >= 500) {
+      request.log.error({ err, url: request.url, method: request.method }, 'request failed');
+    } else if (status >= 400) {
+      request.log.warn(
+        { status, code, message, url: request.url, method: request.method },
+        'request error',
+      );
+    }
     return reply
       .code(status)
       .send({ error: { code, message, requestId: request.id, ...(details ? { details } : {}) } });
