@@ -1,5 +1,6 @@
 // @ts-check
 // Route group: health. Reports the active data layer, its server version and the database round-trip time.
+import { performance } from 'node:perf_hooks';
 import { AppError } from '../errors.js';
 import { errorSchema } from '../schemas.js';
 
@@ -32,15 +33,16 @@ export default async function routes(app) {
     },
     async () => {
       try {
-        const [info, ping] = await Promise.all([app.data.describe(), app.data.ping()]);
+        const start = performance.now();
+        await app.data.categories.list();
+        const dbPingMs = performance.now() - start;
         return {
           status: 'ok',
-          dataLayer: info.name,
-          serverVersion: info.serverVersion,
-          dbPingMs: ping.latencyMs,
+          dataLayer: app.dataLayerInfo.name,
+          serverVersion: app.dataLayerInfo.serverVersion,
+          dbPingMs,
         };
       } catch (err) {
-        // Log the cause once here; the client only learns that the database is down.
         app.log.warn({ err }, 'health check: database ping failed');
         throw new AppError('UNAVAILABLE', 503, 'Database is not reachable');
       }

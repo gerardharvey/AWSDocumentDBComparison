@@ -37,7 +37,8 @@ import { registerRoutes } from './routes/index.js';
  * @throws {Error} When the data layer cannot describe itself.
  */
 export async function buildApp({ config, dataLayer, embedder }) {
-  const layerName = (await dataLayer.describe()).name;
+  const dataLayerInfo = await dataLayer.describe();
+  const layerName = dataLayerInfo.name;
   const app = Fastify({
     logger: config.LOG_LEVEL === 'silent' ? false : { level: config.LOG_LEVEL },
     bodyLimit: 1_048_576,
@@ -73,6 +74,7 @@ export async function buildApp({ config, dataLayer, embedder }) {
   }
 
   app.decorate('config', config);
+  app.decorate('dataLayerInfo', dataLayerInfo);
   app.decorate('data', withTiming(dataLayer, 'dbMs'));
   app.decorate('embedder', withTiming(embedder, 'embedMs'));
   app.decorateRequest('timings', undefined);

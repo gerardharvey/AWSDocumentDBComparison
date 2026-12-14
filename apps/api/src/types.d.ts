@@ -7,6 +7,7 @@ declare module 'fastify' {
   interface FastifyInstance {
     config: Readonly<import('@poc/config').Config>;
     data: DataLayer;
+    dataLayerInfo: { name: string; serverVersion: string };
     embedder: QueryEmbedder;
     authenticate: (request: FastifyRequest) => Promise<void>;
     requireAdmin: (request: FastifyRequest) => Promise<void>;
