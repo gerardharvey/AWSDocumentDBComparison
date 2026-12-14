@@ -134,12 +134,12 @@ export function buildRequest(scenario, inputs, rng, token) {
     }
 
     case 'update-many': {
-      const cat = pickRandom(inputs.categories, rng);
+      const ids = Array.from({ length: 20 }, () => pickRandom(inputs.productIds, rng));
       return {
         method: 'PATCH',
         path: '/api/products',
         body: JSON.stringify({
-          filter: { category: cat },
+          filter: { ids },
           changes: { set: { attributes: { promo: 'sale' } } },
         }),
         headers: jsonHeaders,
