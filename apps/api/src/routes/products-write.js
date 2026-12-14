@@ -164,4 +164,28 @@ export default async function routes(app) {
       return app.data.products.updateMany(filter, changes);
     },
   );
+
+  app.delete(
+    '/api/products/:id',
+    {
+      preValidation: preValidation(app),
+      schema: {
+        tags: ['products'],
+        summary: 'Delete a product (admin)',
+        security,
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: { id: { type: 'string', minLength: 1, maxLength: 200 } },
+        },
+        response: { 204: { type: 'null' }, ...errorResponses },
+      },
+    },
+    async (request, reply) => {
+      const { id } = /** @type {{ id: string }} */ (request.params);
+      const deleted = await app.data.products.deleteOne(id);
+      if (!deleted) throw new AppError('NOT_FOUND', 404, 'Product not found');
+      return reply.code(204).send();
+    },
+  );
 }

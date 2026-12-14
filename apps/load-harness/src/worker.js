@@ -95,12 +95,14 @@ async function main(input, port) {
   // Seed per-worker with an offset so workers don't produce the same sequence
   const rng = mulberry32(input.seed + input.workerId * 0x9e3779b9);
 
-  /** Send one request and record the results. */
+  /** Send one scenario (one or more HTTP steps) and record metrics for the first step. */
   async function sendOne() {
     const scenario = input.scenario === 'mixed' ? pickMixedScenario(rng) : input.scenario;
-    const req = buildRequest(scenario, input.inputs, rng, input.token);
+    const reqOrSteps = buildRequest(scenario, input.inputs, rng, input.token);
+    const steps = Array.isArray(reqOrSteps) ? reqOrSteps : [reqOrSteps];
+    const first = steps[0];
 
-    const bodyBytes = req.body ? Buffer.byteLength(req.body) : 0;
+    const bodyBytes = first.body ? Buffer.byteLength(first.body) : 0;
     const intendedStart = performance.now();
 
     let statusCode = 0;
@@ -109,14 +111,27 @@ async function main(input, port) {
 
     try {
       const res = await pool.request({
-        method: req.method,
-        path: req.path,
-        headers: req.headers,
-        body: req.body,
+        method: first.method,
+        path: first.path,
+        headers: first.headers,
+        body: first.body,
       });
       statusCode = res.statusCode;
       dbMs = parseDbMs(/** @type {string} */ (res.headers['server-timing']));
       rxBytes = await drainBody(res.body);
+
+      // Execute cleanup steps only when the main step succeeded.
+      if (statusCode >= 200 && statusCode < 300) {
+        for (let i = 1; i < steps.length; i++) {
+          const step = steps[i];
+          try {
+            const r = await pool.request({ method: step.method, path: step.path, headers: step.headers, body: step.body });
+            await drainBody(r.body);
+          } catch {
+            // Cleanup failures are silent — the main operation already succeeded.
+          }
+        }
+      }
     } catch {
       statusCode = 0;
     }

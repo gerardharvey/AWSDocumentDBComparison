@@ -45,8 +45,6 @@ export function pickMixedScenario(rng) {
   return MIXED_CDF[MIXED_CDF.length - 1].name;
 }
 
-let _benchSeq = 0;
-
 /**
  * @typedef {object} RequestSpec
  * @property {string} method HTTP method.
@@ -56,12 +54,14 @@ let _benchSeq = 0;
  */
 
 /**
- * Build the HTTP request for one scenario invocation.
+ * Build the HTTP request(s) for one scenario invocation.
+ * Most scenarios return a single RequestSpec. The `create` scenario returns two: the POST then a cleanup DELETE.
+ * The worker executes steps in order and records metrics for the first step only; subsequent steps are cleanup.
  * @param {string} scenario Scenario name. For "mixed", the caller must resolve to a concrete scenario first.
  * @param {import('./inputs.js').BenchInputs} inputs
  * @param {() => number} rng Seeded PRNG (mutated — advances the sequence).
  * @param {string | null} token JWT bearer token, or null.
- * @returns {RequestSpec}
+ * @returns {RequestSpec | RequestSpec[]}
  * @throws {Error} When the scenario name is unknown.
  */
 export function buildRequest(scenario, inputs, rng, token) {
@@ -147,22 +147,30 @@ export function buildRequest(scenario, inputs, rng, token) {
     }
 
     case 'create': {
-      const seq = ++_benchSeq;
-      return {
-        method: 'POST',
-        path: '/api/products',
-        body: JSON.stringify({
-          _id: `BENCH-${Date.now()}-${seq}`,
-          name: `Benchmark Product ${seq}`,
-          description: 'Auto-generated benchmark product',
-          brand: 'BenchBrand',
-          category: 'Electronics',
-          priceMinor: 999,
-          currency: 'GBP',
-          stock: 100,
-        }),
-        headers: jsonHeaders,
-      };
+      const id = `BENCH-${globalThis.crypto.randomUUID()}`;
+      return [
+        {
+          method: 'POST',
+          path: '/api/products',
+          body: JSON.stringify({
+            _id: id,
+            name: 'Benchmark Product',
+            description: 'Auto-generated benchmark product',
+            brand: 'BenchBrand',
+            category: 'Electronics',
+            priceMinor: 999,
+            currency: 'GBP',
+            stock: 100,
+          }),
+          headers: jsonHeaders,
+        },
+        {
+          method: 'DELETE',
+          path: `/api/products/${encodeURIComponent(id)}`,
+          body: undefined,
+          headers: authHeaders,
+        },
+      ];
     }
 
     default:

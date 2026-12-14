@@ -219,6 +219,11 @@ export function createInMemoryDataLayer(seed = {}, options = {}) {
         }
         return { matched, modified };
       },
+      async deleteOne(id) {
+        if (!products.has(id)) return false;
+        products.delete(id);
+        return true;
+      },
       async textSearch(query, { limit = 10, category } = {}) {
         const wanted = tokens(checkSearchQuery(query));
         checkLimit(limit, 50);

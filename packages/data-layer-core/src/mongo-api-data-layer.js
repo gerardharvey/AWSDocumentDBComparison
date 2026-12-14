@@ -114,6 +114,7 @@ export class MongoApiDataLayer {
         this._run('update product', () => this._updateProduct(id, changes)),
       updateMany: (filter, changes) =>
         this._run('update products', () => this._updateProducts(filter, changes)),
+      deleteOne: (id) => this._run('delete product', () => this._deleteProduct(id)),
       textSearch: (query, options) =>
         this._run('text search', () => this._textSearchChecked(query, options)),
       vectorSearch: (vector, options) =>
@@ -356,6 +357,15 @@ export class MongoApiDataLayer {
       .collection('products')
       .updateMany(query, /** @type {any} */ (update));
     return { matched: result.matchedCount, modified: result.modifiedCount };
+  }
+
+  /**
+   * @param {string} id
+   * @returns {Promise<boolean>} True when the document was deleted, false when it did not exist.
+   */
+  async _deleteProduct(id) {
+    const result = await this.database.collection('products').deleteOne({ _id: id });
+    return result.deletedCount > 0;
   }
 
   /** @returns {Promise<import('./types.js').Category[]>} */

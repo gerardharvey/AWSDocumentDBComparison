@@ -170,6 +170,7 @@
  *   insertOne: (product: Partial<Product> & { _id: string, name: string, category: string, priceMinor: number }) => Promise<Product>,
  *   updateOne: (id: string, changes: ProductChanges) => Promise<Product | null>,
  *   updateMany: (filter: ProductFilter, changes: ProductChanges) => Promise<{ matched: number, modified: number }>,
+ *   deleteOne: (id: string) => Promise<boolean>,
  *   textSearch: (query: string, options?: { limit?: number, category?: string }) => Promise<{ items: ProductHit[] }>,
  *   vectorSearch: (vector: number[], options?: { limit?: number, category?: string, candidates?: number }) => Promise<{ items: ProductHit[] }>,
  * }} products
