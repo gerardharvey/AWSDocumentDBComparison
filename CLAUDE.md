@@ -621,7 +621,7 @@ npm run lint && npm run typecheck && npm test
 cd infra/terraform/envs/poc && terraform init && terraform plan
 ./scripts/write-env-from-terraform.sh    # Writes .env from Terraform outputs
 ./scripts/write-env-from-terraform.sh --laptop   # Dev only: DocumentDB via SSM tunnel, Atlas via public URI
-
+cd 
 # Golden path
 npm run load  -- --target both --drop --yes
 npm run embed -- --target both
@@ -633,7 +633,7 @@ npm run bench -- --scenario read-by-id --concurrency 2000 --duration 60
 npm run bench:compare -- --mongodb-url http://localhost:3001 --documentdb-url http://localhost:3002 --scenarios all --runs 3
 npm run bench:reset
 npm run report:compare -- reports/bench-*.json
-```
+``` 
 
 ## 23. Assumptions to confirm with the user
 

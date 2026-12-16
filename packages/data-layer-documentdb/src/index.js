@@ -30,7 +30,7 @@ export class DocumentDbDataLayer extends MongoApiDataLayer {
   async _textSearch(query, options) {
     const items = await this.database
       .collection('products')
-      .aggregate(buildTextPipeline(query, options))
+      .aggregate(buildTextPipeline(query, options), { allowDiskUse: true })
       .toArray();
     return { items: /** @type {any} */ (items) };
   }
